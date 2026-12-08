@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>LABFX RESEARCH | Research Catalog</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="LABFX">
+<link rel="apple-touch-icon" sizes="180x180" href="https://cloudinary.com">
+<link rel="icon" type="image/png" href="https://cloudinary.com">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { background: #f2f5f7; color: #0b1c22; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; padding-bottom: 96px; }
+  .top-brand { background: #ffffff; text-align: center; padding: 14px 16px 12px; border-bottom: 1px solid #e2e8ec; }
+  .brand-title { font-size: 28px; font-weight: 900; letter-spacing: 1px; line-height: 1; color: #0b1c22; }
+  .brand-title span { color: #0097a7; }
+  .brand-sub { font-size: 10px; font-weight: 700; letter-spacing: 4.5px; color: #4a636b; margin-top: 4px; }
+  .hero-wrap { width: 100%; background: #0d262b; }
+  .hero-img { width: 100%; height: auto; object-fit: contain; display: block; }
+
+  .ship-bar { background: #092126; color: #ffffff; text-align: center; font-size: 11px; font-weight: 800; letter-spacing: 1.4px; padding: 10px 12px; }
+  .controls { max-width: 720px; margin: 0 auto; padding: 14px 14px 6px; }
+  .meta-row { display: flex; justify-content: space-between; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: 0.8px; color: #3d565e; margin-bottom: 10px; }
+  .search-box { width: 100%; background: #ffffff; border: 1px solid #cfdbe0; border-radius: 10px; padding: 11px 14px; font-size: 14px; color: #0b1c22; outline: none; margin-bottom: 10px; }
+  .search-box:focus { border-color: #0097a7; }
+  .cat-bar { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 8px; }
+  .cat-pill { background: #ffffff; border: 1px solid #cfdbe0; color: #1d363e; border-radius: 999px; padding: 6px 12px; font-size: 11.5px; font-weight: 700; cursor: pointer; }
+  .cat-pill.active { background: #092b32; border-color: #092b32; color: #ffffff; }
+
+  .grid { max-width: 720px; margin: 0 auto; padding: 6px 14px 14px; display: flex; flex-direction: column; gap: 11px; }
+  .card { background: #ffffff; border: 1px solid #dde6ea; border-radius: 14px; padding: 12px; display: flex; gap: 12px; box-shadow: 0 2px 6px rgba(9,33,38,0.04); }
+  .vial-col { width: 88px; height: 150px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; background: #f7fafb; border-radius: 10px; overflow: hidden; }
+  .vial-col img { width: 100%; height: 100%; object-fit: contain; transform: scale(2.15); display: block; }
+  .vial-col.merch-col { width: 112px; height: 122px; background: #ffffff; border: 1px solid #edf2f5; padding: 6px; }
+  .vial-col.merch-col img { transform: scale(1); }
+  .info-col { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; }
+
+  .p-name { font-size: 15.5px; font-weight: 900; color: #0b1c22; letter-spacing: 0.2px; }
+  .p-dose { font-size: 13px; font-weight: 700; color: #2b454d; margin-top: 2px; }
+  .p-cat { font-size: 11px; color: #678088; margin-top: 2px; }
+  .pack-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-top: 9px; }
+  .pk-btn { background: #f4f8fa; border: 1px solid #d5e1e6; border-radius: 8px; padding: 5px 2px; text-align: center; cursor: pointer; display: flex; flex-direction: column; align-items: center; }
+  .pk-btn.active { background: #092b32; border-color: #092b32; color: #ffffff; }
+  .pk-name { font-size: 10px; font-weight: 800; }
+  .pk-disc { font-size: 9px; font-weight: 700; color: #00838f; margin-top: 1px; }
+  .pk-btn.active .pk-disc { color: #7debf5; }
+  .pk-price { font-size: 11.5px; font-weight: 900; margin-top: 2px; }
+  .action-row { display: grid; grid-template-columns: 1.4fr 1fr; gap: 7px; margin-top: 9px; }
+  .action-row.single-action { grid-template-columns: 1fr; }
+  .btn-buy { background: #0097a7; color: #ffffff; border: none; border-radius: 8px; padding: 9px 8px; font-size: 11.5px; font-weight: 800; letter-spacing: 0.4px; cursor: pointer; }
+  .btn-buy.oos { background: #b0bec5; color: #37474f; cursor: not-allowed; }
+  .btn-coa { background: #ffffff; color: #1d363e; border: 1px solid #cfdbe0; border-radius: 8px; padding: 9px 6px; font-size: 11px; font-weight: 800; text-align: center; text-decoration: none; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  .btn-coa.muted { opacity: 0.55; }
+  .float-order { position: fixed; bottom: 16px; left: 14px; z-index: 90; background: #092126; color: #ffffff; border: 1.5px solid #00acc1; border-radius: 999px; padding: 11px 16px; display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 800; box-shadow: 0 6px 18px rgba(0,0,0,0.28); cursor: pointer; }
+  .float-badge { background: #00acc1; color: #05181c; border-radius: 999px; padding: 2px 8px; font-size: 12px; font-weight: 900; }
+  .disclaimer { max-width: 720px; margin: 10px auto 30px; padding: 14px 18px; text-align: center; font-size: 10.5px; line-height: 1.5; color: #5b737b; }
+  .overlay { display: none; position: fixed; inset: 0; background: rgba(7,24,28,0.65); z-index: 200; overflow-y: auto; padding: 16px 12px 40px; }
+  .drawer { max-width: 480px; margin: 0 auto; background: #ffffff; border-radius: 16px; padding: 18px; color: #0b1c22; box-shadow: 0 12px 32px rgba(0,0,0,0.3); }
+  .drawer-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8ec; padding-bottom: 10px; margin-bottom: 12px; }
+  .close-btn { background: #eef4f6; border: none; border-radius: 8px; padding: 6px 11px; font-weight: 800; cursor: pointer; }
+  .cart-row { display: flex; justify-content: space-between; align-items: center; padding: 9px 0; border-bottom: 1px solid #edf2f5; gap: 8px; }
+  .qty-btn { width: 26px; height: 26px; border-radius: 6px; border: 1px solid #cfdbe0; background: #f7fafb; font-weight: 900; cursor: pointer; }
+  .ship-note { background: #e6f7f9; color: #006978; font-size: 11px; font-weight: 800; text-align: center; padding: 8px; border-radius: 8px; margin: 10px 0; }
+  .field { width: 100%; border: 1px solid #cfdbe0; border-radius: 8px; padding: 10px 11px; font-size: 13.5px; margin-bottom: 8px; background: #ffffff; color: #0b1c22; }
+  .pay-lbl { font-size: 11px; font-weight: 800; color: #3d565e; margin-top: 4px; }
+  .pay-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 6px 0 12px; }
+  .pay-tab { border: 1px solid #cfdbe0; background: #f7fafb; border-radius: 8px; padding: 8px 4px; font-size: 11.5px; font-weight: 800; cursor: pointer; }
+  .pay-tab.active { background: #092b32; border-color: #092b32; color: #ffffff; }
+  .coupon-row { display: flex; gap: 7px; margin: 10px 0 6px; }
+  .coupon-input { flex: 1; border: 1px solid #cfdbe0; border-radius: 8px; padding: 9px 11px; font-size: 13px; text-transform: uppercase; background: #f7fafb; color: #0b1c22; outline: none; }
+  .coupon-input:focus { border-color: #0097a7; background: #ffffff; }
+  .btn-coupon { background: #092b32; color: #ffffff; border: none; border-radius: 8px; padding: 9px 14px; font-size: 12px; font-weight: 800; cursor: pointer; }
+  .coupon-msg { font-size: 11.5px; font-weight: 700; margin-bottom: 6px; color: #00838f; display: none; }
+  .tot-line { display: flex; justify-content: space-between; font-size: 13px; margin: 5px 0; color: #3d565e; }
+  .tot-disc { display: none; justify-content: space-between; font-size: 13px; font-weight: 800; margin: 5px 0; color: #00838f; }
+  .tot-grand { display: flex; justify-content: space-between; font-size: 16px; font-weight: 900; color: #0b1c22; border-top: 1px solid #dde6ea; padding-top: 8px; margin-top: 8px; }
+  .btn-submit { width: 100%; background: #0097a7; color: #ffffff; border: none; border-radius: 10px; padding: 13px; font-size: 13px; font-weight: 900; letter-spacing: 0.5px; margin-top: 12px; cursor: pointer; }
+  .btn-copy { width: 100%; background: #f0f5f7; color: #1d363e; border: 1px solid #cfdbe0; border-radius: 10px; padding: 10px; font-size: 12px; font-weight: 800; margin-top: 7px; cursor: pointer; }
+</style>
+</head>
+<body>
+
+<form name="labfx-orders" data-netlify="true" hidden>
+  <input type="text" name="order_number">
+  <input type="text" name="customer_name">
+  <input type="email" name="customer_email">
+  <input type="text" name="customer_phone">
+  <input type="text" name="shipping_state">
+  <input type="text" name="shipping_address">
+  <input type="text" name="payment_method">
+  <input type="text" name="coupon_code">
+  <input type="text" name="subtotal">
+  <input type="text" name="discount_amount">
+  <input type="text" name="tax_amount">
+  <input type="text" name="shipping_cost">
+  <input type="text" name="order_total">
+  <textarea name="order_items"></textarea>
+</form>
+
+<div class="hero-wrap">
+  <img class="hero-img" src="https://cloudinary.com" alt="LABFX Research Catalog">
+</div>
+
+<div class="ship-bar">FREE SHIPPING ON ALL ORDERS OVER $100</div>
+
+<div class="controls">
+  <div class="meta-row">
+    <span>RESEARCH CATALOG | A–Z</span>
+    <span id="prod-count">55 PRODUCTS</span>
+  </div>
+  <input id="search-input" class="search-box" type="search" placeholder="Search 55 products..." oninput="renderCatalog()">
+  <div id="cat-bar" class="cat-bar"></div>
+</div>
+
+<main id="catalog-grid" class="grid"></main>
+
+<footer class="disclaimer">
+Use code with caution.
+FOR LABORATORY & RESEARCH USE ONLY: All products listed by LABFX RESEARCH are strictly intended for in-vitro laboratory research and analytical purposes only. Not for human or veterinary consumption, diagnostic, or therapeutic use.
+🛒 VIEW ORDER
+0
+$0.00
+YOUR RESEARCH ORDER
+✕ CLOSE
+
+
+Select Shipping State (For Tax) *
+
+
+PAYMENT METHOD:
+
+Venmo
+PayPal
+Square Invoice
+APPLY
+
+Subtotal:$0.00
+Discount:-$0.00
+State Tax:$0.00
+Shipping:$0.00
+Total:$0.00
+SUBMIT & PAY WITH VENMO
+COPY ORDER SUMMARY
+
+const ORDER_EMAIL = "Info@labfxresearch.com";
+const VENMO_USER = "LabFx_Research";
+const PAYPAL_EMAIL = "scott_giesecke@yahoo.com";
+const PAYPAL_ME = "labfx";
+const FLAT_SHIPPING = 10.00;
+const FREE_SHIP_THRESHOLD = 100.00;
+const STATE_TAX_RATES = {
+AL: { name: "Alabama", rate: 0.04 }, AK: { name: "Alaska", rate: 0.00 },
+AZ: { name: "Arizona", rate: 0.056 }, AR: { name: "Arkansas", rate: 0.065 },
+CA: { name: "California", rate: 0.0725 }, CO: { name: "Colorado", rate: 0.029 },
+CT: { name: "Connecticut", rate: 0.0635 }, DE: { name: "Delaware", rate: 0.00 },
+DC: { name: "District of Columbia", rate: 0.06 }, FL: { name: "Florida", rate: 0.06 },
+GA: { name: "Georgia", rate: 0.04 }, HI: { name: "Hawaii", rate: 0.04 },
+ID: { name: "Idaho", rate: 0.06 }, IL: { name: "Illinois", rate: 0.0625 },
+IN: { name: "Indiana", rate: 0.07 }, IA: { name: "Iowa", rate: 0.06 },
+KS: { name: "Kansas", rate: 0.065 }, KY: { name: "Kentucky", rate: 0.06 },
+LA: { name: "Louisiana", rate: 0.0445 }, ME: { name: "Maine", rate: 0.055 },
+MD: { name: "Maryland", rate: 0.06 }, MA: { name: "Massachusetts", rate: 0.0625 },
+MI: { name: "Michigan", rate: 0.06 }, MN: { name: "Minnesota", rate: 0.06875 },
+MS: { name: "Mississippi", rate: 0.07 }, MO: { name: "Missouri", rate: 0.04225 },
+MT: { name: "Montana", rate: 0.00 }, NE: { name: "Nebraska", rate: 0.055 },
+NV: { name: "Nevada", rate: 0.0685 }, NH: { name: "New Hampshire", rate: 0.00 },
+NJ: { name: "New Jersey", rate: 0.06625 }, NM: { name: "New Mexico", rate: 0.04875 },
+NY: { name: "New York", rate: 0.04 }, NC: { name: "North Carolina", rate: 0.0475 },
+ND: { name: "North Dakota", rate: 0.05 }, OH: { name: "Ohio", rate: 0.0575 },
+OK: { name: "Oklahoma", rate: 0.045 }, OR: { name: "Oregon", rate: 0.00 },
+PA: { name: "Pennsylvania", rate: 0.06 }, RI: { name: "Rhode Island", rate: 0.07 },
+SC: { name: "South Carolina", rate: 0.06 }, SD: { name: "South Dakota", rate: 0.042 },
+TN: { name: "Tennessee", rate: 0.07 }, TX: { name: "Texas", rate: 0.0625 },
+UT: { name: "Utah", rate: 0.061 }, VT: { name: "Vermont", rate: 0.06 },
+VA: { name: "Virginia", rate: 0.053 }, WA: { name: "Washington", rate: 0.065 },
+WV: { name: "West Virginia", rate: 0.06 }, WI: { name: "Wisconsin", rate: 0.05 },
+WY: { name: "Wyoming", rate: 0.04 }
+};
+const C = "cloudinary.com";
+const F = "google.com";
+const PRODUCTS = [
+{ name: "5-AMINO-1MQ", dose: "50 mg", cat: "Metabolic", price: 70, img: C + "v1796328631/5_Amino_50.png", coa: F + "19LWyy2ijGr7umC4T7US0rh_Q08mUnoEU?usp=sharing" },
+{ name: "ADAMAX", dose: "10 mg", cat: "Cognitive & Neuro", price: 50, img: C + "v1796328631/Adamax.png", coa: F + "1zJ5u8ywi7MZjSs3AW9wfUaqrUbJg2jyt?usp=drive_link" },
+{ name: "AHK-CU", dose: "100 mg", cat: "Healing & Recovery", price: 30, img: C + "v1796328631/AHK.png", coa: F + "1XqqUHm_jvU7dbYKGUBNBfkSqD5XQ_Sc1?usp=drive_link" },
+{ name: "B12", dose: "10 mg", cat: "Metabolic", price: 25, img: C + "v1796328632/B12.png", coa: F + "1r32Rb4sWlRfMtaKanzMoTxGnVllQy7qh?usp=drive_link" },
+{ name: "BAC WATER", dose: "10 mL", cat: "Water", price: 10, img: C + "v1796328628/LFXBA.png", coa: "" },
+{ name: "BENZYL ALCOHOL 0.9%", dose: "10 mL", cat: "Water", price: 10, img: C + "v1796328628/LFXBA.png", coa: "" },
+{ name: "BPC + TB", dose: "10/10 mg", cat: "Healing & Recovery", price: 80, img: C + "v1796328632/BPC_TB.png", coa: F + "1VAwT1yt_0LeD-DNcTiDGmauVKX4fCCQj?usp=drive_link" },
+{ name: "BPC-157", dose: "10 mg", cat: "Healing & Recovery", price: 40, img: C + "v1796328632/BPC10.png", coa: F + "15hF_iUzxLxH2MVwOzV3jBPzyTlmuWEG4?usp=drive_link" },
+{ name: "CAGRILINTIDE", dose: "30 mg", cat: "Metabolic", price: 70, img: C + "v1796330291/IMG_6920.png", coa: F + "10I6KFJ8quzCPz3GvTEjN6aHQ1TsVJEDO?usp=drive_link" },
+{ name: "CARTALAX", dose: "20 mg", cat: "Healing & Recovery", price: 75, outOfStock: true, img: C + "v1796328632/cartalax.png", coa: "" },
+{ name: "CJC + IPA", dose: "5/5 mg", cat: "GHRH", price: 60, img: C + "v1796328632/CJC_IPA.png", coa: F + "1zHKlcLrbsZKq6vO_-_0Y17hQwEAatjsH?usp=drive_link" },
+{ name: "DSIP", dose: "15 mg", cat: "Cognitive & Neuro", price: 50, img: C + "v1796328630/NAD1000_5.png", coa: F + "1sBDk20WAK2pazB65xno3g_EJ3U9VyAnK?usp=drive_link" },
+{ name: "EPITHALON", dose: "50 mg", cat: "Healing & Recovery", price: 80, img: C + "v1796328632/Epi.png", coa: F + "1C_YFzeFeTgCx0wn7re54Yj2AAAp5hE8C?usp=drive_link" },
+{ name: "GHK-CU", dose: "50 mg", cat: "Healing & Recovery", price: 25, img: C + "v1796328632/GHK50.png", coa: F + "1eobmuoCtwfoaweGjgtUNjj1XPpx87JxZ?usp=drive_link" },
+{ name: "GHK-CU", dose: "100 mg", cat: "Healing & Recovery", price: 40, img: C + "v1796328633/GHK100.png", coa: F + "1npDXE4meWduRnA6LX5rghMBLTuj7QYT7?usp=drive_link" },
+{ name: "GLOW", dose: "70 mg", cat: "Healing & Recovery", price: 70, img: C + "v1796328632/Glow.png", coa: F + "1WF_i966XD8O-8PBXg7lgqAeCPfhu2WNs?usp=drive_link" },
+{ name: "GLUTATHIONE", dose: "1500 mg", cat: "Healing & Recovery", price: 50, img: C + "v1796328632/Gluta.png", coa: F + "1mIsT-sYyWIB-t43Z0dS0bVSgW2Iyvb_s?usp=drive_link" },
+{ name: "HCG", dose: "10000 IU", cat: "Reproductive", price: 60, img: C + "v1796328633/HCG.png", coa: "" },
+{ name: "IGF-1 LR3", dose: "1 mg", cat: "Body Composition", price: 80, img: C + "v1796328633/IGF1.png", coa: "" },
+{ name: "IPAMORELIN", dose: "10 mg", cat: "GHRH", price: 50, img: C + "v1796328633/Ipa10.png", coa: F + "1t4UpctVAdsTsxnsxO6ILrkDgYWLqJhG1?usp=drive_link" },
+{ name: "KISSPEPTIN", dose: "10 mg", cat: "Reproductive", price: 50, img: C + "v1796328633/Kisspeptin.png", coa: F + "17bopsZedc3C9P749og5aBuMdycyaJzNm?usp=drive_link" },
+{ name: "KLOW", dose: "80 mg", cat: "Healing & Recovery", price: 80, img: C + "v1796328633/Klow.png", coa: F + "1T83tNc842CuVZiMPmmfOvq1qtolLEPOF?usp=drive_link" },
+{ name: "KPV", dose: "10 mg", cat: "Healing & Recovery", price: 40, img: C + "v1796328633/KPV.png", coa: F + "14ETddiUxmwK4Iw6wQOBbTxRK3PMN6I-b?usp=drive_link" },
+{ name: "LC-526 (FAT BLASTER)", dose: "10 mL", cat: "Metabolic", price: 60, img: C + "v1796747332/IMG_7502.png", coa: "" },
+{ name: "LC-553 (SUPER SHRED)", dose: "10 mg", cat: "Metabolic", price: 60, img: C + "v1796747332/IMG_7501.png", coa: "" },
+{ name: "LFX-RT", dose: "15 mg", cat: "Metabolic", price: 80, img: C + "v1796328634/LFX15.png", coa: F + "1QIvQq5PbaEAyh2g9ilmsu66VfzX4uOUk?usp=drive_link" },
+{ name: "LFX-RT", dose: "20 mg", cat: "Metabolic", price: 100, img: C + "v1796328628/LFX20.png", coa: F + "13_A93p-XIIrExwVocsETGnYqeOIKIUKO?usp=drive_link" },
+{ name: "LFX-RT", dose: "30 mg", cat: "Metabolic", price: 130, img: C + "v1796328628/LFX30.png", coa: F + "1bwjEESh5RagpTwp_NKEbaOWIS8IVnBtw?usp=drive_link" },
+{ name: "LFX-T30", dose: "30 mg", cat: "Metabolic", price: 70, img: C + "v1796328628/LFXT.png", coa: F + "1m28roNrTITKcbbBpGX4lT7h0C_Ot3a-n?usp=drive_link" },
+{ name: "LL-37", dose: "5 mg", cat: "Healing & Recovery", price: 60, img: C + "v1796328628/LL37.png", coa: F + "1wCr_CA6vlai1DxgAcew39Q6wBG6iSx6y?usp=drive_link" },
+{ name: "MELANOTAN II", dose: "10 mg", cat: "Body Composition", price: 30, img: C + "v1796328629/MT2.png", coa: "" },
+{ name: "MOTS-C", dose: "40 mg", cat: "Mitochondria", price: 80, img: C + "v1796328628/Mots40.png", coa: F + "1--TgOm0tfBF9PbCdVSy7bcKD6nbEdPyZ?usp=drive_link" },
+{ name: "NAD+", dose: "500 mg", cat: "Mitochondria", price: 50, img: C + "v1796328629/NAD500.png", coa: F + "1wb-zSX3W2ke7Ha2uoF3X_5uUC4XbTj_c?usp=drive_link" },
+{ name: "NAD+", dose: "1000 mg", cat: "Mitochondria", price: 70, img: C + "v1796328629/NAD1000_2.png", coa: F + "1njIVBZvM3w-uW8tlN0maI5WtEbHa7p6X?usp=drive_link" },
+{ name: "OXYTOCIN", dose: "10 mg", cat: "Reproductive", price: 30, img: C + "v1796328630/Oxy.png", coa: F + "1lH42BepsHd4RjgRkuSWu8LiRFxtyDZZz?usp=drive_link" },
+{ name: "PT-141", dose: "10 mg", cat: "Reproductive", price: 40, img: C + "v1796328630/PT.png", coa: F + "1KZhCO2f12me1WSNkszrCjK-OxnR2XQ1t?usp=drive_link" },
+{ name: "SELANK", dose: "10 mg", cat: "Cognitive & Neuro", price: 40, img: C + "v1796328630/selank10.png", coa: F + "1s8psClE9UKafWwfQ6-iPL0lUEaS8AXeF?usp=drive_link" },
+{ name: "SEMAX", dose: "10 mg", cat: "Cognitive & Neuro", price: 40, img: C + "v1796328630/Semax10.png", coa: F + "1kObREXBhUYkvEWLZQNFm3n08qA8ow088?usp=drive_link" },
+{ name: "SHB (SUPER HUMAN BLEND)", dose: "10 mL", cat: "Metabolic", price: 60, img: C + "v1796328630/NAD1000_4.png", coa: "" },
+{ name: "SNAP-8", dose: "10 mg", cat: "Healing & Recovery", price: 35, img: C + "v1796328630/NAD1000_3.png", coa: F + "1zwHDEU-rOLFvSM5ikUsGM2xgFykSiE3C?usp=drive_link" },
+{ name: "SS-31", dose: "50 mg", cat: "Mitochondria", price: 120, img: C + "v1796328631/SS31.png", coa: F + "1JSBa4tHi8HiBbqrLvY7uGlMdTPRAesTZ?usp=drive_link" },
+{ name: "TB-500", dose: "10 mg", cat: "Healing & Recovery", price: 70, img: C + "v1796328631/TB-500.png", coa: F + "1rTWUdHnhNLMdHIaBTzMHi59jlkhU9Xnz?usp=drive_link" },
+{ name: "TESAMORELIN", dose: "10 mg", cat: "GHRH", price: 80, img: C + "v1796328631/Tesa10.png", coa: F + "12_d2WBIVWsq8ezXAD2nry9SnezhWHe_Q?usp=drive_link" },
+{ name: "TESAMORELIN", dose: "20 mg", cat: "GHRH", price: 120, img: C + "v1796328631/Tesa20_2.png", coa: F + "1HGmyK0xK9uyLTi7CZr18ITS69Jy_f3mA?usp=drive_link" },
+{ name: "THYMALIN", dose: "10 mg", cat: "Healing & Recovery", price: 45, img: C + "v1796328692/Thymalin.png", coa: F + "1tePp9Q9ZtTGQ37W9M9XEr9tA_Lfl0yYr?usp=drive_link" },
+{ name: "THYMOSIN ALPHA-1", dose: "10 mg", cat: "Healing & Recovery", price: 120, img: C + "v1796328704/Thymosin.png", coa: F + "1qhdB_g06Z7wiM8F5KxohLPtBttf1CRT6?usp=drive_link" },
+{ name: "LFX SHAKER BOTTLE", dose: "", cat: "Merchandise", price: 22.95, isMerch: true, img: C + "e_trim/v1796513059/Photoroom_20261203_140214.png", coa: "" },
+{ name: "LFX TRUCKER HAT", dose: "", cat: "Merchandise", price: 29.95, isMerch: true, img: C + "e_trim/v1796513059/Photoroom_20261205_151654.png", coa: "" },
+{ name: "LFX DUFFLE BAG", dose: "", cat: "Merchandise", price: 89.95, isMerch: true, img: C + "e_trim/v1796513059/Photoroom_20261203_140241.png", coa: "" },
+{ name: "LFX WRIST WRAPS", dose: "", cat: "Merchandise", price: 34.95, isMerch: true, img: C + "e_trim/v1796513059/Photoroom_20261203_140139.png", coa: "" },
+{ name: "LFX BACKPACK", dose: "", cat: "Merchandise", price: 129.94, isMerch: true, img: C + "e_trim/v1796519853/Photoroom_20261203_140007.png", coa: "" },
+{ name: "LFX PREP TOWEL", dose: "", cat: "Merchandise", price: 14.94, isMerch: true, img: C + "e_trim/v1796519954/Photoroom_20261205_171714.png", coa: "" },
+{ name: "LFX TRAVELER CASE", dose: "", cat: "Merchandise", price: 30, isMerch: true, img: C + "e_trim/v1796520520/Photoroom_20261205_172633.png", coa: "" },
+{ name: "LFX TINY CASE", dose: "", cat: "Merchandise", price: 10, isMerch: true, img: C + "e_trim/v1796520520/Photoroom_20261205_172600.png", coa: "" },
+{ name: "LFX ALL-IN WONDER CASE", dose: "", cat: "Merchandise", price: 40, isMerch: true, img: C + "e_trim/v1796520519/Photoroom_20261205_172658.png", coa: "" }
+];
+const PACKS = [
+{ id: "Single", short: "Single", mult: 1, disc: 0, badge: "" },
+{ id: "3 Pack", short: "3 Pk", mult: 3, disc: 0.10, badge: "-10%" },
+{ id: "6 Pack", short: "6 Pk", mult: 6, disc: 0.20, badge: "-20%" },
+{ id: "10 Pack", short: "10 Pk", mult: 10, disc: 0.30, badge: "-30%" }
+];
+const FREE_CASE_PROMOS = {
+"TINY": { name: "LFX TINY CASE", minSpend: 300, price: 10 },
+"TRAVELER": { name: "LFX TRAVELER CASE", minSpend: 600, price: 30 },
+"WONDER": { name: "LFX ALL-IN WONDER CASE", minSpend: 1000, price: 40 }
+};
+const CATEGORIES = ["All", "Metabolic", "Cognitive & Neuro", "Healing & Recovery", "Water", "GHRH", "Reproductive", "Body Composition", "Mitochondria", "Merchandise"];
+let activeCat = "All";
+let selectedPacks = {};
+let cart = [];
+let payMethod = "Venmo";
+let activeCoupon = "";
+function el(tag, cls, txt) {
+const n = document.createElement(tag);
+if (cls) n.className = cls;
+if (txt !== undefined) n.textContent = txt;
+return n;
+}
+function packPrice(base, pack) { return +(base * pack.mult * (1 - pack.disc)).toFixed(2); }
+function fmt(n) { return "$" + n.toFixed(2).replace(/.00$/, ""); }
+function fmtExact(n) { return "$" + n.toFixed(2); }
+function populateStates() {
+const sel = document.getElementById("cust-state");
+Object.keys(STATE_TAX_RATES).forEach(code => {
+const opt = document.createElement("option");
+opt.value = code;
+opt.textContent = STATE_TAX_RATES[code].name + " (" + +(STATE_TAX_RATES[code].rate * 100).toFixed(3) + "%)";
+sel.appendChild(opt);
+});
+}
+function renderCategories() {
+const bar = document.getElementById("cat-bar");
+bar.replaceChildren();
+CATEGORIES.forEach(cat => {
+const btn = el("button", "cat-pill" + (activeCat === cat ? " active" : ""), cat);
+btn.type = "button";
+btn.onclick = () => { activeCat = cat; renderCategories(); renderCatalog(); };
+bar.appendChild(btn);
+});
+}
+function renderCatalog() {
+const q = document.getElementById("search-input").value.toLowerCase();
+const grid = document.getElementById("catalog-grid");
+grid.replaceChildren();
+let count = 0;
+PRODUCTS.forEach((p, idx) => {
+if (activeCat !== "All" && p.cat !== activeCat) return;
+if (q && !p.name.toLowerCase().includes(q) && !p.cat.toLowerCase().includes(q)) return;
+count++;
+const isMerch = !!p.isMerch;
+const isOOS = !!p.outOfStock;
+const pIdx = isMerch ? 0 : (selectedPacks[idx] || 0);
+const curPack = PACKS[pIdx];
+const curPrice = isMerch ? p.price : packPrice(p.price, curPack);
+const card = el("div", "card");
+const vialCol = el("div", isMerch ? "vial-col merch-col" : "vial-col");
+const img = document.createElement("img");
+img.src = p.img; img.alt = p.name; img.loading = "lazy";
+vialCol.appendChild(img);
+const infoCol = el("div", "info-col");
+const top = document.createElement("div");
+top.appendChild(el("div", "p-name", p.name));
+if (p.dose) top.appendChild(el("div", "p-dose", p.dose));
+top.appendChild(el("div", "p-cat", "Category: " + p.cat));
+if (!isMerch) {
+const packRow = el("div", "pack-row");
+PACKS.forEach((pk, i) => {
+const btn = el("button", "pk-btn" + (i === pIdx ? " active" : ""));
+btn.type = "button";
+btn.onclick = () => { selectedPacks[idx] = i; renderCatalog(); };
+btn.appendChild(el("span", "pk-name", pk.short));
+btn.appendChild(el("span", "pk-disc", pk.badge || "\u00A0"));
+btn.appendChild(el("span", "pk-price", fmt(packPrice(p.price, pk))));
+packRow.appendChild(btn);
+});
+top.appendChild(packRow);
+}
+const actRow = el("div", isMerch ? "action-row single-action" : "action-row");
+const buyBtn = isOOS
+? el("button", "btn-buy oos", "OUT OF STOCK")
+: el("button", "btn-buy", "BUY NOW • " + fmt(curPrice));
+buyBtn.type = "button";
+buyBtn.id = "buy-" + idx;
+if (isOOS) buyBtn.disabled = true;
+else buyBtn.onclick = () => addToCart(idx);
+actRow.appendChild(buyBtn);
+if (!isMerch) {
+if (p.coa) {
+const coaLink = el("a", "btn-coa", "VIEW COA");
+coaLink.href = p.coa; coaLink.target = "_blank"; coaLink.rel = "noopener";
+actRow.appendChild(coaLink);
+} else {
+const coaBtn = el("button", "btn-coa muted", "VIEW COA");
+coaBtn.type = "button";
+coaBtn.onclick = () => alert("COA for " + p.name + " (" + p.dose + ") available upon request at " + ORDER_EMAIL);
+actRow.appendChild(coaBtn);
+}
+}
+infoCol.appendChild(top);
+infoCol.appendChild(actRow);
+card.appendChild(vialCol);
+card.appendChild(infoCol);
+grid.appendChild(card);
+});
+document.getElementById("prod-count").textContent = count + (count === 1 ? " PRODUCT" : " PRODUCTS");
+}
+function addToCart(idx) {
+const p = PRODUCTS[idx];
+if (p.outOfStock) return;
+const isMerch = !!p.isMerch;
+const pk = isMerch ? { id: "Merchandise" } : PACKS[selectedPacks[idx] || 0];
+const unitPrice = isMerch ? p.price : packPrice(p.price, pk);
+const label = p.dose ? p.name + " (" + p.dose + ")" : p.name;
+const key = label + " - " + pk.id;
+const existing = cart.find(item => item.key === key);
+if (existing) existing.qty += 1;
+else cart.push({ key: key, name: label, pack: pk.id, isMerch: isMerch, unitPrice: unitPrice, qty: 1 });
+renderCart();
+const btn = document.getElementById("buy-" + idx);
+if (btn) {
+const orig = btn.textContent;
+btn.textContent = "✓ ADDED";
+setTimeout(() => { btn.textContent = orig; }, 750);
+}
+}
+function applyCoupon() {
+const input = document.getElementById("coupon-input").value.trim().toUpperCase();
+const msgEl = document.getElementById("coupon-msg");
+const sub = cart.reduce((acc, item) => acc + item.unitPrice * item.qty, 0);
+if (input === "FF20" || input === "FF10") {
+activeCoupon = input;
+msgEl.style.display = "block";
+msgEl.style.color = "#00838f";
+msgEl.textContent = input === "FF20"
+? "✓ FF20 applied: 20% off Single research vials!"
+: "✓ FF10 applied: 10% off 3, 6 & 10 Packs!";
+} else if (FREE_CASE_PROMOS[input]) {
+const promo = FREE_CASE_PROMOS[input];
+const existingCase = cart.find(item => item.name === promo.name);
+const spendBeforeCase = existingCase ? sub - promo.price : sub;
+if (spendBeforeCase < promo.minSpend) {
+msgEl.style.display = "block";
+msgEl.style.color = "#c62828";
+msgEl.textContent = "Code " + input + " requires $" + promo.minSpend + "+ in cart (currently " + fmtExact(spendBeforeCase) + ").";
+return;
+}
+if (!existingCase) {
+cart.push({
+key: promo.name + " - Merchandise",
+name: promo.name,
+pack: "Merchandise",
+isMerch: true,
+unitPrice: promo.price,
+qty: 1
+});
+}
+activeCoupon = input;
+msgEl.style.display = "block";
+msgEl.style.color = "#00838f";
+msgEl.textContent = "✓ " + input + " applied: FREE " + promo.name + " ($" + promo.price + " value)!";
+} else {
+activeCoupon = "";
+msgEl.style.display = "block";
+msgEl.style.color = "#c62828";
+msgEl.textContent = "Invalid promo code. Try FF20, FF10, TINY, TRAVELER, or WONDER.";
+}
+renderCart();
+}
+function calcTotals() {
+const sub = cart.reduce((acc, item) => acc + item.unitPrice * item.qty, 0);
+let discount = 0;
+if (activeCoupon === "FF20") {
+const singlesSub = cart.reduce((acc, item) => (!item.isMerch && item.pack === "Single") ? acc + item.unitPrice * item.qty : acc, 0);
+discount = +(singlesSub * 0.20).toFixed(2);
+} else if (activeCoupon === "FF10") {
+const packsSub = cart.reduce((acc, item) => (!item.isMerch && item.pack !== "Single") ? acc + item.unitPrice * item.qty : acc, 0);
+discount = +(packsSub * 0.10).toFixed(2);
+} else if (FREE_CASE_PROMOS[activeCoupon]) {
+const promo = FREE_CASE_PROMOS[activeCoupon];
+const hasCase = cart.find(item => item.name === promo.name && item.qty > 0);
+const spendWithoutCase = hasCase ? sub - promo.price : sub;
+if (hasCase && spendWithoutCase >= promo.minSpend) {
+discount = +promo.price.toFixed(2);
+}
+}
+const discountedSub = Math.max(0, +(sub - discount).toFixed(2));
+const stateCode = document.getElementById("cust-state").value;
+const taxRate = (stateCode && STATE_TAX_RATES[stateCode]) ? STATE_TAX_RATES[stateCode].rate : 0;
+const tax = +(discountedSub * taxRate).toFixed(2);
+const ship = (discountedSub > 0 && discountedSub < FREE_SHIP_THRESHOLD) ? FLAT_SHIPPING : 0;
+const total = +(discountedSub + tax + ship).toFixed(2);
+return { sub, discount, discountedSub, stateCode, taxRate, tax, ship, total };
+}
+function renderCart() {
+let qty = 0;
+const list = document.getElementById("cart-items");
+list.replaceChildren();
+if (!cart.length) {
+const empty = el("p", "", "Your order is empty.");
+empty.style.cssText = "color:#678088;text-align:center;padding:24px 0;";
+list.appendChild(empty);
+} else {
+cart.forEach((item, i) => {
+qty += item.qty;
+const row = el("div", "cart-row");
+const left = document.createElement("div");
+const title = el("div", "", item.name); title.style.cssText = "font-weight:800;font-size:13px;";
+const sub = el("div", "", item.pack + " @ " + fmt(item.unitPrice)); sub.style.cssText = "font-size:11.5px;color:#00838f;";
+left.appendChild(title); left.appendChild(sub);
+const right = document.createElement("div");
+right.style.cssText = "display:flex;align-items:center;gap:6px;";
+const minus = el("button", "qty-btn", "-"); minus.type = "button";
+minus.onclick = () => { cart[i].qty--; if (cart[i].qty <= 0) cart.splice(i, 1); renderCart(); };
+const qSpan = el("span", "", String(item.qty)); qSpan.style.cssText = "min-width:16px;text-align:center;font-weight:800;";
+const plus = el("button", "qty-btn", "+"); plus.type = "button";
+plus.onclick = () => { cart[i].qty++; renderCart(); };
+const price = el("strong", "", fmt(item.unitPrice * item.qty)); price.style.cssText = "min-width:54px;text-align:right;";
+right.appendChild(minus); right.appendChild(qSpan); right.appendChild(plus); right.appendChild(price);
+row.appendChild(left); row.appendChild(right);
+list.appendChild(row);
+});
+}
+const t = calcTotals();
+document.getElementById("pill-count").textContent = qty;
+document.getElementById("pill-total").textContent = fmtExact(t.total);
+document.getElementById("drawer-sub").textContent = fmtExact(t.sub);
+const discRow = document.getElementById("discount-row");
+if (t.discount > 0) {
+discRow.style.display = "flex";
+document.getElementById("disc-label").textContent = "Discount (" + activeCoupon + "):";
+document.getElementById("drawer-disc").textContent = "-" + fmtExact(t.discount);
+} else {
+discRow.style.display = "none";
+}
+document.getElementById("tax-label").textContent = t.stateCode
+? "Tax (" + t.stateCode + " " + +(t.taxRate * 100).toFixed(3) + "%):"
+: "State Tax (Select State):";
+document.getElementById("drawer-tax").textContent = fmtExact(t.tax);
+document.getElementById("drawer-ship").textContent = t.discountedSub === 0 ? "$0.00" : (t.ship === 0 ? "FREE" : fmtExact(t.ship));
+document.getElementById("drawer-total").textContent = fmtExact(t.total);
+document.getElementById("ship-tracker").textContent = t.discountedSub >= FREE_SHIP_THRESHOLD
+? "🎉 QUALIFIES FOR FREE SHIPPING!"
+: "Add " + fmt(FREE_SHIP_THRESHOLD - t.discountedSub) + " more for FREE SHIPPING ($10 flat under $100)";
+}
+function toggleDrawer(open) {
+document.getElementById("drawer-overlay").style.display = open ? "block" : "none";
+}
+function setPay(method) {
+payMethod = method;
+document.getElementById("pay-venmo").classList.toggle("active", method === "Venmo");
+document.getElementById("pay-paypal").classList.toggle("active", method === "PayPal");
+document.getElementById("pay-square").classList.toggle("active", method === "Square Invoice");
+const btn = document.getElementById("submit-btn");
+if (method === "Venmo") btn.textContent = "SUBMIT & PAY WITH VENMO";
+else if (method === "PayPal") btn.textContent = "SUBMIT & PAY WITH PAYPAL";
+else btn.textContent = "SUBMIT & REQUEST SQUARE INVOICE";
+}
+function buildSummary(orderNum) {
+const NL = String.fromCharCode(10);
+const name = document.getElementById("cust-name").value.trim();
+const email = document.getElementById("cust-email").value.trim();
+const phone = document.getElementById("cust-phone").value.trim();
+const state = document.getElementById("cust-state").value;
+const addr = document.getElementById("cust-addr").value.trim();
+const t = calcTotals();
+const lines = cart.map(i => "• " + i.qty + "x " + i.name + " [" + i.pack + "] — " + fmtExact(i.unitPrice * i.qty)).join(NL);
+return "LABFX RESEARCH ORDER #" + orderNum +
+NL + "==============================" +
+NL + "Name: " + name +
+NL + "Email: " + email +
+NL + "Phone: " + phone +
+NL + "Address: " + addr + (state ? ", " + state : "") +
+NL + "Payment Method: " + payMethod +
+(activeCoupon ? NL + "Promo Code: " + activeCoupon : "") +
+NL + NL + "ITEMS:" + NL + lines +
+NL + "==============================" +
+NL + "Subtotal: " + fmtExact(t.sub) +
+(t.discount > 0 ? NL + "Discount (" + activeCoupon + "): -" + fmtExact(t.discount) : "") +
+NL + "Tax (" + (state || "N/A") + "): " + fmtExact(t.tax) +
+NL + "Shipping: " + (t.ship === 0 ? "FREE (Over $100)" : fmtExact(t.ship)) +
+NL + "TOTAL: " + fmtExact(t.total);
+}
+async function submitOrder() {
+if (!cart.length) return alert("Your order is empty.");
+const name = document.getElementById("cust-name").value.trim();
+const email = document.getElementById("cust-email").value.trim();
+const phone = document.getElementById("cust-phone").value.trim();
+const state = document.getElementById("cust-state").value;
+const addr = document.getElementById("cust-addr").value.trim();
+if (!name || !email || !state || !addr) {
+return alert("Please enter your Name, Email, Shipping State, and Street Address.");
+}
+const orderNum = Math.floor(1000 + Math.random() * 9000);
+const t = calcTotals();
+const itemsList = cart.map(i => i.qty + "x " + i.name + " [" + i.pack + "] = " + fmtExact(i.unitPrice * i.qty)).join(" | ");
+const btn = document.getElementById("submit-btn");
+btn.disabled = true;
+btn.textContent = "SUBMITTING ORDER...";
+try {
+const formData = new URLSearchParams();
+formData.append("form-name", "labfx-orders");
+formData.append("order_number", "LABFX #" + orderNum);
+formData.append("customer_name", name);
+formData.append("customer_email", email);
+formData.append("customer_phone", phone);
+formData.append("shipping_state", state);
+formData.append("shipping_address", addr + ", " + state);
+formData.append("payment_method", payMethod);
+formData.append("coupon_code", activeCoupon || "None");
+formData.append("subtotal", fmtExact(t.sub));
+formData.append("discount_amount", t.discount > 0 ? "-" + fmtExact(t.discount) : "$0.00");
+formData.append("tax_amount", fmtExact(t.tax));
+formData.append("shipping_cost", t.ship === 0 ? "FREE" : fmtExact(t.ship));
+formData.append("order_total", fmtExact(t.total));
+formData.append("order_items", itemsList);
+const hdrs = {};
+hdrs["Content-Type"] = "application/x-www-form-urlencoded";
+await fetch("/", {
+method: "POST",
+headers: hdrs,
+body: formData.toString()
+});
+} catch (err) {}
+btn.disabled = false;
+setPay(payMethod);
+const amt = t.total.toFixed(2);
+const noteParts = ["LABFX Order #" + orderNum];
+if (activeCoupon) noteParts.push("Promo: " + activeCoupon);
+if (t.tax > 0) noteParts.push("Tax: " + fmtExact(t.tax));
+noteParts.push(t.ship === 0 ? "Free Ship" : "Ship: " + fmtExact(t.ship));
+const fullMemo = encodeURIComponent(noteParts.join(" | "));
+let payUrl = "";
+let btnLabel = "DONE";
+if (payMethod === "Venmo") {
+payUrl = "venmo.com" + VENMO_USER + "?txn=pay&amount=" + amt + "&note=" + fullMemo;
+btnLabel = "CONTINUE TO VENMO (" + fmtExact(t.total) + ")";
+} else if (payMethod === "PayPal") {
+payUrl = "paypal.com" + encodeURIComponent(PAYPAL_EMAIL) + "&item_name=" + fullMemo + "&amount=" + amt + "&currency_code=USD&no_shipping=1";
+btnLabel = "CONTINUE TO PAYPAL (" + fmtExact(t.total) + ")";
+}
+const receiptText = buildSummary(orderNum);
+const itemRows = cart.map(i =>
+<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px dashed #dde6ea;font-size:12px;"> <span>${i.qty}x ${i.name} (${i.pack})</span> <strong>${fmtExact(i.unitPrice * i.qty)}</strong> </div>
+).join("");
+const drawer = document.querySelector(".drawer");
+drawer.innerHTML = `
+
+✓ ORDER RECEIVED
+Order #${orderNum} Confirmed
+📸 Screenshot or copy your receipt below before continuing to payment.
+Name: ${name}
+Email: ${email}
+Ship To: addr, {state}
+Payment: ${payMethod}
+${itemRows}
+
+Subtotal:\({fmtExact(t.sub)}</span></div>\){t.discount > 0 ? <div style="display:flex;justify-content:space-between;margin:3px 0;color:#00838f;font-weight:800;"><span>Discount (${activeCoupon}):</span><span>-${fmtExact(t.discount)}</span></div> : ""}
+Tax (state):{fmtExact(t.tax)}
+Shipping:${t.ship === 0 ? "FREE" : fmtExact(t.ship)}
+Total:${fmtExact(t.total)}
+
+📋 COPY RECEIPT TO CLIPBOARD
+${payUrl
+? <a href="payUrl" class="btn-submit" style="display:block;text-align:center;text-decoration:none;margin-top:0;">{btnLabel}</a>
+: <button type="button" class="btn-submit" style="margin-top:0;" onclick="location.reload()">DONE</button>
+}
+`;
+document.getElementById("rcpt-copy-btn").onclick = function() {
+navigator.clipboard.writeText(receiptText).then(() => {
+this.textContent = "✓ RECEIPT COPIED!";
+});
+};
+}
+function copyOrder() {
+if (!cart.length) return alert("Your order is empty.");
+const orderNum = Math.floor(1000 + Math.random() * 9000);
+navigator.clipboard.writeText(buildSummary(orderNum)).then(() => alert("Order summary copied to clipboard!"));
+}
+populateStates();
+renderCategories();
+renderCatalog();
+renderCart();
+</script>
+</body>
+</html>
