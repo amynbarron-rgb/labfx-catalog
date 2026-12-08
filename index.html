@@ -7,8 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="LABFX">
-<link rel="apple-touch-icon" sizes="180x180" href="https://cloudinary.com">
-<link rel="icon" type="image/png" href="https://cloudinary.com">
+<link rel="apple-touch-icon" sizes="180x180" href="https://res.cloudinary.com/qpmob9tq/image/upload/v1796430123/4751F238-03FD-4D85-86E1-EA4EF42D5D10.png">
+<link rel="icon" type="image/png" href="https://res.cloudinary.com/qpmob9tq/image/upload/v1796430123/4751F238-03FD-4D85-86E1-EA4EF42D5D10.png">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   body { background: #f2f5f7; color: #0b1c22; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; padding-bottom: 96px; }
@@ -99,7 +99,7 @@
 </form>
 
 <div class="hero-wrap">
-  <img class="hero-img" src="https://cloudinary.com" alt="LABFX Research Catalog">
+  <img class="hero-img" src="https://res.cloudinary.com/qpmob9tq/image/upload/v1796237879/IMG_6900.png" alt="LABFX Research Catalog">
 </div>
 
 <div class="ship-bar">FREE SHIPPING ON ALL ORDERS OVER $100</div>
@@ -116,69 +116,96 @@
 <main id="catalog-grid" class="grid"></main>
 
 <footer class="disclaimer">
-Use code with caution.
-FOR LABORATORY & RESEARCH USE ONLY: All products listed by LABFX RESEARCH are strictly intended for in-vitro laboratory research and analytical purposes only. Not for human or veterinary consumption, diagnostic, or therapeutic use.
-🛒 VIEW ORDER
-0
-$0.00
-YOUR RESEARCH ORDER
-✕ CLOSE
+  FOR LABORATORY &amp; RESEARCH USE ONLY: All products listed by LABFX RESEARCH are strictly intended for in-vitro laboratory research and analytical purposes only. Not for human or veterinary consumption, diagnostic, or therapeutic use.
+</footer>
 
+<button class="float-order" type="button" onclick="toggleDrawer(true)">
+  <span>🛒 VIEW ORDER</span>
+  <span id="pill-count" class="float-badge">0</span>
+  <span id="pill-total">$0.00</span>
+</button>
 
-Select Shipping State (For Tax) *
+<div id="drawer-overlay" class="overlay" onclick="if(event.target===this)toggleDrawer(false)">
+  <div class="drawer">
+    <div class="drawer-head">
+      <strong style="font-size:16px;">YOUR RESEARCH ORDER</strong>
+      <button class="close-btn" type="button" onclick="toggleDrawer(false)">✕ CLOSE</button>
+    </div>
+    <div id="cart-items"></div>
+    <div id="ship-tracker" class="ship-note"></div>
 
+    <input id="cust-name" class="field" type="text" placeholder="Full Name *">
+    <input id="cust-email" class="field" type="email" placeholder="Email Address *">
+    <input id="cust-phone" class="field" type="tel" placeholder="Phone Number">
+    <select id="cust-state" class="field" onchange="renderCart()">
+      <option value="">Select Shipping State (For Tax) *</option>
+    </select>
+    <input id="cust-addr" class="field" type="text" placeholder="Street Address, City, ZIP *">
+    <div class="pay-lbl">PAYMENT METHOD:</div>
+    <div class="pay-tabs">
+      <button id="pay-venmo" class="pay-tab active" type="button" onclick="setPay('Venmo')">Venmo</button>
+      <button id="pay-paypal" class="pay-tab" type="button" onclick="setPay('PayPal')">PayPal</button>
+      <button id="pay-square" class="pay-tab" type="button" onclick="setPay('Square Invoice')">Square Invoice</button>
+    </div>
 
-PAYMENT METHOD:
+    <div class="coupon-row">
+      <input id="coupon-input" class="coupon-input" type="text" placeholder="Promo Code (FF20, FF10, TINY...)">
+      <button class="btn-coupon" type="button" onclick="applyCoupon()">APPLY</button>
+    </div>
+    <div id="coupon-msg" class="coupon-msg"></div>
 
-Venmo
-PayPal
-Square Invoice
-APPLY
+    <div class="tot-line"><span>Subtotal:</span><span id="drawer-sub">$0.00</span></div>
+    <div id="discount-row" class="tot-disc"><span id="disc-label">Discount:</span><span id="drawer-disc">-$0.00</span></div>
+    <div class="tot-line"><span id="tax-label">State Tax:</span><span id="drawer-tax">$0.00</span></div>
+    <div class="tot-line"><span>Shipping:</span><span id="drawer-ship">$0.00</span></div>
+    <div class="tot-grand"><span>Total:</span><span id="drawer-total">$0.00</span></div>
 
-Subtotal:$0.00
-Discount:-$0.00
-State Tax:$0.00
-Shipping:$0.00
-Total:$0.00
-SUBMIT & PAY WITH VENMO
-COPY ORDER SUMMARY
+    <button id="submit-btn" class="btn-submit" type="button" onclick="submitOrder()">SUBMIT &amp; PAY WITH VENMO</button>
+    <button class="btn-copy" type="button" onclick="copyOrder()">COPY ORDER SUMMARY</button>
+  </div>
+</div>
 
+<script>
 const ORDER_EMAIL = "Info@labfxresearch.com";
 const VENMO_USER = "LabFx_Research";
 const PAYPAL_EMAIL = "scott_giesecke@yahoo.com";
 const PAYPAL_ME = "labfx";
 const FLAT_SHIPPING = 10.00;
 const FREE_SHIP_THRESHOLD = 100.00;
+
 const STATE_TAX_RATES = {
-AL: { name: "Alabama", rate: 0.04 }, AK: { name: "Alaska", rate: 0.00 },
-AZ: { name: "Arizona", rate: 0.056 }, AR: { name: "Arkansas", rate: 0.065 },
-CA: { name: "California", rate: 0.0725 }, CO: { name: "Colorado", rate: 0.029 },
-CT: { name: "Connecticut", rate: 0.0635 }, DE: { name: "Delaware", rate: 0.00 },
-DC: { name: "District of Columbia", rate: 0.06 }, FL: { name: "Florida", rate: 0.06 },
-GA: { name: "Georgia", rate: 0.04 }, HI: { name: "Hawaii", rate: 0.04 },
-ID: { name: "Idaho", rate: 0.06 }, IL: { name: "Illinois", rate: 0.0625 },
-IN: { name: "Indiana", rate: 0.07 }, IA: { name: "Iowa", rate: 0.06 },
-KS: { name: "Kansas", rate: 0.065 }, KY: { name: "Kentucky", rate: 0.06 },
-LA: { name: "Louisiana", rate: 0.0445 }, ME: { name: "Maine", rate: 0.055 },
-MD: { name: "Maryland", rate: 0.06 }, MA: { name: "Massachusetts", rate: 0.0625 },
-MI: { name: "Michigan", rate: 0.06 }, MN: { name: "Minnesota", rate: 0.06875 },
-MS: { name: "Mississippi", rate: 0.07 }, MO: { name: "Missouri", rate: 0.04225 },
-MT: { name: "Montana", rate: 0.00 }, NE: { name: "Nebraska", rate: 0.055 },
-NV: { name: "Nevada", rate: 0.0685 }, NH: { name: "New Hampshire", rate: 0.00 },
-NJ: { name: "New Jersey", rate: 0.06625 }, NM: { name: "New Mexico", rate: 0.04875 },
-NY: { name: "New York", rate: 0.04 }, NC: { name: "North Carolina", rate: 0.0475 },
-ND: { name: "North Dakota", rate: 0.05 }, OH: { name: "Ohio", rate: 0.0575 },
-OK: { name: "Oklahoma", rate: 0.045 }, OR: { name: "Oregon", rate: 0.00 },
-PA: { name: "Pennsylvania", rate: 0.06 }, RI: { name: "Rhode Island", rate: 0.07 },
-SC: { name: "South Carolina", rate: 0.06 }, SD: { name: "South Dakota", rate: 0.042 },
-TN: { name: "Tennessee", rate: 0.07 }, TX: { name: "Texas", rate: 0.0625 },
-UT: { name: "Utah", rate: 0.061 }, VT: { name: "Vermont", rate: 0.06 },
-VA: { name: "Virginia", rate: 0.053 }, WA: { name: "Washington", rate: 0.065 },
-WV: { name: "West Virginia", rate: 0.06 }, WI: { name: "Wisconsin", rate: 0.05 },
-WY: { name: "Wyoming", rate: 0.04 }
+  AL: { name: "Alabama", rate: 0.04 }, AK: { name: "Alaska", rate: 0.00 },
+  AZ: { name: "Arizona", rate: 0.056 }, AR: { name: "Arkansas", rate: 0.065 },
+  CA: { name: "California", rate: 0.0725 }, CO: { name: "Colorado", rate: 0.029 },
+  CT: { name: "Connecticut", rate: 0.0635 }, DE: { name: "Delaware", rate: 0.00 },
+  DC: { name: "District of Columbia", rate: 0.06 }, FL: { name: "Florida", rate: 0.06 },
+  GA: { name: "Georgia", rate: 0.04 }, HI: { name: "Hawaii", rate: 0.04 },
+  ID: { name: "Idaho", rate: 0.06 }, IL: { name: "Illinois", rate: 0.0625 },
+  IN: { name: "Indiana", rate: 0.07 }, IA: { name: "Iowa", rate: 0.06 },
+  KS: { name: "Kansas", rate: 0.065 }, KY: { name: "Kentucky", rate: 0.06 },
+  LA: { name: "Louisiana", rate: 0.0445 }, ME: { name: "Maine", rate: 0.055 },
+  MD: { name: "Maryland", rate: 0.06 }, MA: { name: "Massachusetts", rate: 0.0625 },
+  MI: { name: "Michigan", rate: 0.06 }, MN: { name: "Minnesota", rate: 0.06875 },
+  MS: { name: "Mississippi", rate: 0.07 }, MO: { name: "Missouri", rate: 0.04225 },
+  MT: { name: "Montana", rate: 0.00 }, NE: { name: "Nebraska", rate: 0.055 },
+  NV: { name: "Nevada", rate: 0.0685 }, NH: { name: "New Hampshire", rate: 0.00 },
+  NJ: { name: "New Jersey", rate: 0.06625 }, NM: { name: "New Mexico", rate: 0.04875 },
+  NY: { name: "New York", rate: 0.04 }, NC: { name: "North Carolina", rate: 0.0475 },
+  ND: { name: "North Dakota", rate: 0.05 }, OH: { name: "Ohio", rate: 0.0575 },
+  OK: { name: "Oklahoma", rate: 0.045 }, OR: { name: "Oregon", rate: 0.00 },
+  PA: { name: "Pennsylvania", rate: 0.06 }, RI: { name: "Rhode Island", rate: 0.07 },
+  SC: { name: "South Carolina", rate: 0.06 }, SD: { name: "South Dakota", rate: 0.042 },
+  TN: { name: "Tennessee", rate: 0.07 }, TX: { name: "Texas", rate: 0.0625 },
+  UT: { name: "Utah", rate: 0.061 }, VT: { name: "Vermont", rate: 0.06 },
+  VA: { name: "Virginia", rate: 0.053 }, WA: { name: "Washington", rate: 0.065 },
+  WV: { name: "West Virginia", rate: 0.06 }, WI: { name: "Wisconsin", rate: 0.05 },
+  WY: { name: "Wyoming", rate: 0.04 }
 };
-const C = "cloudinary.com";
-const F = "google.com";
+
+const C = "https://res.cloudinary.com/qpmob9tq/image/upload/";
+const F = "https://drive.google.com/drive/folders/";
+
+ 
 const PRODUCTS = [
 { name: "5-AMINO-1MQ", dose: "50 mg", cat: "Metabolic", price: 70, img: C + "v1796328631/5_Amino_50.png", coa: F + "19LWyy2ijGr7umC4T7US0rh_Q08mUnoEU?usp=sharing" },
 { name: "ADAMAX", dose: "10 mg", cat: "Cognitive & Neuro", price: 50, img: C + "v1796328631/Adamax.png", coa: F + "1zJ5u8ywi7MZjSs3AW9wfUaqrUbJg2jyt?usp=drive_link" },
@@ -572,53 +599,71 @@ if (activeCoupon) noteParts.push("Promo: " + activeCoupon);
 if (t.tax > 0) noteParts.push("Tax: " + fmtExact(t.tax));
 noteParts.push(t.ship === 0 ? "Free Ship" : "Ship: " + fmtExact(t.ship));
 const fullMemo = encodeURIComponent(noteParts.join(" | "));
-let payUrl = "";
-let btnLabel = "DONE";
-if (payMethod === "Venmo") {
-payUrl = "venmo.com" + VENMO_USER + "?txn=pay&amount=" + amt + "&note=" + fullMemo;
-btnLabel = "CONTINUE TO VENMO (" + fmtExact(t.total) + ")";
-} else if (payMethod === "PayPal") {
-payUrl = "paypal.com" + encodeURIComponent(PAYPAL_EMAIL) + "&item_name=" + fullMemo + "&amount=" + amt + "&currency_code=USD&no_shipping=1";
-btnLabel = "CONTINUE TO PAYPAL (" + fmtExact(t.total) + ")";
-}
-const receiptText = buildSummary(orderNum);
-const itemRows = cart.map(i =>
-<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px dashed #dde6ea;font-size:12px;"> <span>${i.qty}x ${i.name} (${i.pack})</span> <strong>${fmtExact(i.unitPrice * i.qty)}</strong> </div>
-).join("");
-const drawer = document.querySelector(".drawer");
-drawer.innerHTML = `
+  let payUrl = "";
+  let btnLabel = "DONE";
+    if (payMethod === "Venmo") {
+    payUrl = "https://venmo.com" + "/" + VENMO_USER + "?txn=pay&amount=" + amt + "&note=" + fullMemo;
+    btnLabel = "CONTINUE TO VENMO (" + fmtExact(t.total) + ")";
+  } else if (payMethod === "PayPal") {
+    payUrl = "https://paypal.com" + "/cgi-bin/webscr?cmd=_xclick&business=" + encodeURIComponent(PAYPAL_EMAIL) + "&item_name=" + fullMemo + "&amount=" + amt + "&currency_code=USD&no_shipping=1";
+    btnLabel = "CONTINUE TO PAYPAL (" + fmtExact(t.total) + ")";
+  }
 
-✓ ORDER RECEIVED
-Order #${orderNum} Confirmed
-📸 Screenshot or copy your receipt below before continuing to payment.
-Name: ${name}
-Email: ${email}
-Ship To: addr, {state}
-Payment: ${payMethod}
-${itemRows}
 
-Subtotal:\({fmtExact(t.sub)}</span></div>\){t.discount > 0 ? <div style="display:flex;justify-content:space-between;margin:3px 0;color:#00838f;font-weight:800;"><span>Discount (${activeCoupon}):</span><span>-${fmtExact(t.discount)}</span></div> : ""}
-Tax (state):{fmtExact(t.tax)}
-Shipping:${t.ship === 0 ? "FREE" : fmtExact(t.ship)}
-Total:${fmtExact(t.total)}
+  const receiptText = buildSummary(orderNum);
+  const itemRows = cart.map(i =>
+    `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px dashed #dde6ea;font-size:12px;">
+      <span>${i.qty}x ${i.name} (${i.pack})</span>
+      <strong>${fmtExact(i.unitPrice * i.qty)}</strong>
+    </div>`
+  ).join("");
 
-📋 COPY RECEIPT TO CLIPBOARD
-${payUrl
-? <a href="payUrl" class="btn-submit" style="display:block;text-align:center;text-decoration:none;margin-top:0;">{btnLabel}</a>
-: <button type="button" class="btn-submit" style="margin-top:0;" onclick="location.reload()">DONE</button>
+  const drawer = document.querySelector(".drawer");
+  drawer.innerHTML = `
+    <div style="background:#e6f7f9;border:1px solid #80deea;border-radius:10px;padding:12px;text-align:center;margin-bottom:12px;">
+      <div style="display:inline-block;background:#00838f;color:#fff;font-size:10px;font-weight:900;padding:3px 9px;border-radius:999px;margin-bottom:4px;">✓ ORDER RECEIVED</div>
+      <div style="font-size:18px;font-weight:900;color:#092b32;">Order #${orderNum} Confirmed</div>
+      <div style="font-size:11.5px;color:#3d565e;margin-top:3px;">📸 <strong>Screenshot or copy your receipt</strong> below before continuing to payment.</div>
+    </div>
+
+    <div style="background:#f7fafb;border:1px solid #dde6ea;border-radius:10px;padding:11px;margin-bottom:10px;font-size:12px;line-height:1.5;">
+      <div><strong>Name:</strong> ${name}</div>
+      <div><strong>Email:</strong> ${email}</div>
+      <div><strong>Ship To:</strong> ${addr}, ${state}</div>
+      <div><strong>Payment:</strong> ${payMethod}</div>
+    </div>
+
+    <div style="background:#f7fafb;border:1px solid #dde6ea;border-radius:10px;padding:11px;margin-bottom:12px;">
+      ${itemRows}
+      <div style="border-top:1px solid #dde6ea;margin-top:8px;padding-top:8px;font-size:12.5px;">
+        <div style="display:flex;justify-content:space-between;margin:3px 0;"><span>Subtotal:</span><span>${fmtExact(t.sub)}</span></div>
+        ${t.discount > 0 ? `<div style="display:flex;justify-content:space-between;margin:3px 0;color:#00838f;font-weight:800;"><span>Discount (${activeCoupon}):</span><span>-${fmtExact(t.discount)}</span></div>` : ""}
+        <div style="display:flex;justify-content:space-between;margin:3px 0;"><span>Tax (${state}):</span><span>${fmtExact(t.tax)}</span></div>
+        <div style="display:flex;justify-content:space-between;margin:3px 0;"><span>Shipping:</span><span>${t.ship === 0 ? "FREE" : fmtExact(t.ship)}</span></div>
+        <div style="display:flex;justify-content:space-between;margin-top:6px;padding-top:6px;border-top:1px solid #dde6ea;font-size:16px;font-weight:900;"><span>Total:</span><span>${fmtExact(t.total)}</span></div>
+      </div>
+    </div>
+
+    <button id="rcpt-copy-btn" type="button" class="btn-copy" style="margin-bottom:8px;background:#092b32;color:#ffffff;border:none;">📋 COPY RECEIPT TO CLIPBOARD</button>
+    ${payUrl
+      ? `<a href="${payUrl}" class="btn-submit" style="display:block;text-align:center;text-decoration:none;margin-top:0;">${btnLabel}</a>`
+      : `<button type="button" class="btn-submit" style="margin-top:0;" onclick="location.reload()">DONE</button>`
+    }
+  `;
+
+  document.getElementById("rcpt-copy-btn").onclick = function() {
+    navigator.clipboard.writeText(receiptText).then(() => {
+      this.textContent = "✓ RECEIPT COPIED!";
+    });
+  };
 }
-`;
-document.getElementById("rcpt-copy-btn").onclick = function() {
-navigator.clipboard.writeText(receiptText).then(() => {
-this.textContent = "✓ RECEIPT COPIED!";
-});
-};
-}
+
 function copyOrder() {
-if (!cart.length) return alert("Your order is empty.");
-const orderNum = Math.floor(1000 + Math.random() * 9000);
-navigator.clipboard.writeText(buildSummary(orderNum)).then(() => alert("Order summary copied to clipboard!"));
+  if (!cart.length) return alert("Your order is empty.");
+  const orderNum = Math.floor(1000 + Math.random() * 9000);
+  navigator.clipboard.writeText(buildSummary(orderNum)).then(() => alert("Order summary copied to clipboard!"));
 }
+
 populateStates();
 renderCategories();
 renderCatalog();
@@ -626,3 +671,4 @@ renderCart();
 </script>
 </body>
 </html>
+
