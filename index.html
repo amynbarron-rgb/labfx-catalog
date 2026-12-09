@@ -172,6 +172,9 @@ const PAYPAL_EMAIL = "scott_giesecke@yahoo.com";
 const PAYPAL_ME = "labfx";
 const FLAT_SHIPPING = 10.00;
 const FREE_SHIP_THRESHOLD = 100.00;
+if (window.navigator.standalone && !location.search.includes("live=")) {
+  location.replace(location.pathname + "?live=" + Date.now());
+}
 
 const STATE_TAX_RATES = {
   AL: { name: "Alabama", rate: 0.04 }, AK: { name: "Alaska", rate: 0.00 },
