@@ -149,7 +149,7 @@
     </div>
 
     <div class="coupon-row">
-      <input id="coupon-input" class="coupon-input" type="text" placeholder="Promo Code (FF20, FF10, TINY...)">
+      <input id="coupon-input" class="coupon-input" type="text" placeholder="Enter Promo Code">
       <button class="btn-coupon" type="button" onclick="applyCoupon()">APPLY</button>
     </div>
     <div id="coupon-msg" class="coupon-msg"></div>
@@ -435,7 +435,7 @@ msgEl.textContent = "✓ " + input + " applied: FREE " + promo.name + " ($" + pr
 activeCoupon = "";
 msgEl.style.display = "block";
 msgEl.style.color = "#c62828";
-msgEl.textContent = "Invalid promo code. Try FF20, FF10, TINY, TRAVELER, or WONDER.";
+msgEl.textContent = "Invalid or expired promo code.";
 }
 renderCart();
 }
