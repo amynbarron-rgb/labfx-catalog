@@ -282,7 +282,12 @@ let activeCat = "All";
 let selectedPacks = {};
 let cart = [];
 let payMethod = "Venmo";
-let activeCoupon = "";
+let activeDiscountCode = "";
+let activeCaseCode = "";
+function getActiveCodesLabel() {
+  return [activeDiscountCode, activeCaseCode].filter(Boolean).join(" + ");
+}
+
 function el(tag, cls, txt) {
 const n = document.createElement(tag);
 if (cls) n.className = cls;
@@ -397,227 +402,235 @@ setTimeout(() => { btn.textContent = orig; }, 750);
 }
 }
 function applyCoupon() {
-const input = document.getElementById("coupon-input").value.trim().toUpperCase();
-const msgEl = document.getElementById("coupon-msg");
-const sub = cart.reduce((acc, item) => acc + item.unitPrice * item.qty, 0);
-if (input === "FF20" || input === "FF10") {
-activeCoupon = input;
-msgEl.style.display = "block";
-msgEl.style.color = "#00838f";
-msgEl.textContent = input === "FF20"
-? "✓ FF20 applied: 20% off Single research vials!"
-: "✓ FF10 applied: 10% off 3, 6 & 10 Packs!";
-} else if (FREE_CASE_PROMOS[input]) {
-const promo = FREE_CASE_PROMOS[input];
-const existingCase = cart.find(item => item.name === promo.name);
-const spendBeforeCase = existingCase ? sub - promo.price : sub;
-if (spendBeforeCase < promo.minSpend) {
-msgEl.style.display = "block";
-msgEl.style.color = "#c62828";
-msgEl.textContent = "Code " + input + " requires $" + promo.minSpend + "+ in cart (currently " + fmtExact(spendBeforeCase) + ").";
-return;
-}
-if (!existingCase) {
-cart.push({
-key: promo.name + " - Merchandise",
-name: promo.name,
-pack: "Merchandise",
-isMerch: true,
-unitPrice: promo.price,
-qty: 1
-});
-}
-activeCoupon = input;
-msgEl.style.display = "block";
-msgEl.style.color = "#00838f";
-msgEl.textContent = "✓ " + input + " applied: FREE " + promo.name + " ($" + promo.price + " value)!";
-} else {
-activeCoupon = "";
-msgEl.style.display = "block";
-msgEl.style.color = "#c62828";
-msgEl.textContent = "Invalid or expired promo code.";
-}
-renderCart();
+  const input = document.getElementById("coupon-input").value.trim().toUpperCase();
+  const msgEl = document.getElementById("coupon-msg");
+
+  if (input === "FF20" || input === "FF10") {
+    activeDiscountCode = input;
+    msgEl.style.display = "block";
+    msgEl.style.color = "#00838f";
+    msgEl.textContent = input === "FF20"
+      ? "✓ FF20 applied: 20% off Single research vials!"
+      : "✓ FF10 applied: 10% off 3, 6 & 10 Packs!";
+  } else if (FREE_CASE_PROMOS[input]) {
+    const promo = FREE_CASE_PROMOS[input];
+    if (activeCaseCode && activeCaseCode !== input && FREE_CASE_PROMOS[activeCaseCode]) {
+      const oldCaseName = FREE_CASE_PROMOS[activeCaseCode].name;
+      cart = cart.filter(item => item.name !== oldCaseName);
+    }
+    const subNow = cart.reduce((acc, item) => acc + item.unitPrice * item.qty, 0);
+    const existingCase = cart.find(item => item.name === promo.name);
+    const spendBeforeCase = existingCase ? subNow - promo.price : subNow;
+    if (spendBeforeCase < promo.minSpend) {
+      activeCaseCode = "";
+      msgEl.style.display = "block";
+      msgEl.style.color = "#c62828";
+      msgEl.textContent = "Code " + input + " requires $" + promo.minSpend + "+ in cart (currently " + fmtExact(spendBeforeCase) + ").";
+      renderCart();
+      return;
+    }
+    if (!existingCase) {
+      cart.push({
+        key: promo.name + " - Merchandise",
+        name: promo.name,
+        pack: "Merchandise",
+        isMerch: true,
+        unitPrice: promo.price,
+        qty: 1
+      });
+    }
+    activeCaseCode = input;
+    msgEl.style.display = "block";
+    msgEl.style.color = "#00838f";
+    msgEl.textContent = "✓ " + input + " applied: FREE " + promo.name + " ($" + promo.price + " value)!";
+  } else {
+    msgEl.style.display = "block";
+    msgEl.style.color = "#c62828";
+    msgEl.textContent = "Invalid or expired promo code.";
+  }
+  renderCart();
 }
 function calcTotals() {
-let sub = cart.reduce((acc, item) => acc + item.unitPrice * item.qty, 0);
-let discount = 0;
-if (activeCoupon === "FF20") {
-const singlesSub = cart.reduce((acc, item) => (!item.isMerch && item.pack === "Single") ? acc + item.unitPrice * item.qty : acc, 0);
-discount = +(singlesSub * 0.20).toFixed(2);
-} else if (activeCoupon === "FF10") {
-const packsSub = cart.reduce((acc, item) => (!item.isMerch && item.pack !== "Single") ? acc + item.unitPrice * item.qty : acc, 0);
-discount = +(packsSub * 0.10).toFixed(2);
-} else if (FREE_CASE_PROMOS[activeCoupon]) {
-const promo = FREE_CASE_PROMOS[activeCoupon];
-const hasCase = cart.find(item => item.name === promo.name && item.qty > 0);
-const spendWithoutCase = hasCase ? sub - promo.price : sub;
-if (hasCase && spendWithoutCase >= promo.minSpend) {
-discount = +promo.price.toFixed(2);
-} else if (hasCase) {
-cart = cart.filter(item => item.name !== promo.name);
-activeCoupon = "";
-sub = cart.reduce((acc, item) => acc + item.unitPrice * item.qty, 0);
-const msgEl = document.getElementById("coupon-msg");
-if (msgEl) {
-msgEl.style.display = "block";
-msgEl.style.color = "#c62828";
-msgEl.textContent = "Minimum $" + promo.minSpend + " spend no longer met — free " + promo.name + " removed.";
-}
-}
-}
-
-const discountedSub = Math.max(0, +(sub - discount).toFixed(2));
-const stateCode = document.getElementById("cust-state").value;
-const taxRate = (stateCode && STATE_TAX_RATES[stateCode]) ? STATE_TAX_RATES[stateCode].rate : 0;
-const tax = +(discountedSub * taxRate).toFixed(2);
-const ship = (discountedSub > 0 && discountedSub < FREE_SHIP_THRESHOLD) ? FLAT_SHIPPING : 0;
-const total = +(discountedSub + tax + ship).toFixed(2);
-return { sub, discount, discountedSub, stateCode, taxRate, tax, ship, total };
+  let sub = cart.reduce((acc, item) => acc + item.unitPrice * item.qty, 0);
+  let pctDiscount = 0;
+  if (activeDiscountCode === "FF20") {
+    const singlesSub = cart.reduce((acc, item) => (!item.isMerch && item.pack === "Single") ? acc + item.unitPrice * item.qty : acc, 0);
+    pctDiscount = +(singlesSub * 0.20).toFixed(2);
+  } else if (activeDiscountCode === "FF10") {
+    const packsSub = cart.reduce((acc, item) => (!item.isMerch && item.pack !== "Single") ? acc + item.unitPrice * item.qty : acc, 0);
+    pctDiscount = +(packsSub * 0.10).toFixed(2);
+  }
+  let caseDiscount = 0;
+  if (activeCaseCode && FREE_CASE_PROMOS[activeCaseCode]) {
+    const promo = FREE_CASE_PROMOS[activeCaseCode];
+    const hasCase = cart.find(item => item.name === promo.name && item.qty > 0);
+    const spendWithoutCase = hasCase ? +(sub - promo.price - pctDiscount).toFixed(2) : +(sub - pctDiscount).toFixed(2);
+    if (hasCase && spendWithoutCase >= promo.minSpend) {
+      caseDiscount = +promo.price.toFixed(2);
+    } else if (hasCase) {
+      cart = cart.filter(item => item.name !== promo.name);
+      activeCaseCode = "";
+      sub = cart.reduce((acc, item) => acc + item.unitPrice * item.qty, 0);
+      const msgEl = document.getElementById("coupon-msg");
+      if (msgEl) {
+        msgEl.style.display = "block";
+        msgEl.style.color = "#c62828";
+        msgEl.textContent = "Minimum $" + promo.minSpend + " spend no longer met — free " + promo.name + " removed.";
+      }
+    }
+  }
+  const discount = +(pctDiscount + caseDiscount).toFixed(2);
+  const discountedSub = Math.max(0, +(sub - discount).toFixed(2));
+  const stateCode = document.getElementById("cust-state").value;
+  const taxRate = (stateCode && STATE_TAX_RATES[stateCode]) ? STATE_TAX_RATES[stateCode].rate : 0;
+  const tax = +(discountedSub * taxRate).toFixed(2);
+  const ship = (discountedSub > 0 && discountedSub < FREE_SHIP_THRESHOLD) ? FLAT_SHIPPING : 0;
+  const total = +(discountedSub + tax + ship).toFixed(2);
+  return { sub, discount, discountedSub, stateCode, taxRate, tax, ship, total };
 }
 function renderCart() {
-calcTotals();
-let qty = 0;
-const list = document.getElementById("cart-items");
-list.replaceChildren();
-if (!cart.length) {
-const empty = el("p", "", "Your order is empty.");
-empty.style.cssText = "color:#678088;text-align:center;padding:24px 0;";
-list.appendChild(empty);
-} else {
-cart.forEach((item, i) => {
-qty += item.qty;
-const row = el("div", "cart-row");
-const left = document.createElement("div");
-const title = el("div", "", item.name); title.style.cssText = "font-weight:800;font-size:13px;";
-const sub = el("div", "", item.pack + " @ " + fmt(item.unitPrice)); sub.style.cssText = "font-size:11.5px;color:#00838f;";
-left.appendChild(title); left.appendChild(sub);
-const right = document.createElement("div");
-right.style.cssText = "display:flex;align-items:center;gap:6px;";
-const minus = el("button", "qty-btn", "-"); minus.type = "button";
-minus.onclick = () => { cart[i].qty--; if (cart[i].qty <= 0) cart.splice(i, 1); renderCart(); };
-const qSpan = el("span", "", String(item.qty)); qSpan.style.cssText = "min-width:16px;text-align:center;font-weight:800;";
-const plus = el("button", "qty-btn", "+"); plus.type = "button";
-plus.onclick = () => { cart[i].qty++; renderCart(); };
-const price = el("strong", "", fmt(item.unitPrice * item.qty)); price.style.cssText = "min-width:54px;text-align:right;";
-right.appendChild(minus); right.appendChild(qSpan); right.appendChild(plus); right.appendChild(price);
-row.appendChild(left); row.appendChild(right);
-list.appendChild(row);
-});
-
-}
-const t = calcTotals();
-document.getElementById("pill-count").textContent = qty;
-document.getElementById("pill-total").textContent = fmtExact(t.total);
-document.getElementById("drawer-sub").textContent = fmtExact(t.sub);
-const discRow = document.getElementById("discount-row");
-if (t.discount > 0) {
-discRow.style.display = "flex";
-document.getElementById("disc-label").textContent = "Discount (" + activeCoupon + "):";
-document.getElementById("drawer-disc").textContent = "-" + fmtExact(t.discount);
-} else {
-discRow.style.display = "none";
-}
-document.getElementById("tax-label").textContent = t.stateCode
-? "Tax (" + t.stateCode + " " + +(t.taxRate * 100).toFixed(3) + "%):"
-: "State Tax (Select State):";
-document.getElementById("drawer-tax").textContent = fmtExact(t.tax);
-document.getElementById("drawer-ship").textContent = t.discountedSub === 0 ? "$0.00" : (t.ship === 0 ? "FREE" : fmtExact(t.ship));
-document.getElementById("drawer-total").textContent = fmtExact(t.total);
-document.getElementById("ship-tracker").textContent = t.discountedSub >= FREE_SHIP_THRESHOLD
-? "🎉 QUALIFIES FOR FREE SHIPPING!"
-: "Add " + fmt(FREE_SHIP_THRESHOLD - t.discountedSub) + " more for FREE SHIPPING ($10 flat under $100)";
+  calcTotals();
+  let qty = 0;
+  const list = document.getElementById("cart-items");
+  list.replaceChildren();
+  if (!cart.length) {
+    const empty = el("p", "", "Your order is empty.");
+    empty.style.cssText = "color:#678088;text-align:center;padding:24px 0;";
+    list.appendChild(empty);
+  } else {
+    cart.forEach((item, i) => {
+      qty += item.qty;
+      const row = el("div", "cart-row");
+      const left = document.createElement("div");
+      const title = el("div", "", item.name); title.style.cssText = "font-weight:800;font-size:13px;";
+      const sub = el("div", "", item.pack + " @ " + fmt(item.unitPrice)); sub.style.cssText = "font-size:11.5px;color:#00838f;";
+      left.appendChild(title); left.appendChild(sub);
+      const right = document.createElement("div");
+      right.style.cssText = "display:flex;align-items:center;gap:6px;";
+      const minus = el("button", "qty-btn", "-"); minus.type = "button";
+      minus.onclick = () => { cart[i].qty--; if (cart[i].qty <= 0) cart.splice(i, 1); renderCart(); };
+      const qSpan = el("span", "", String(item.qty)); qSpan.style.cssText = "min-width:16px;text-align:center;font-weight:800;";
+      const plus = el("button", "qty-btn", "+"); plus.type = "button";
+      plus.onclick = () => { cart[i].qty++; renderCart(); };
+      const price = el("strong", "", fmt(item.unitPrice * item.qty)); price.style.cssText = "min-width:54px;text-align:right;";
+      right.appendChild(minus); right.appendChild(qSpan); right.appendChild(plus); right.appendChild(price);
+      row.appendChild(left); row.appendChild(right);
+      list.appendChild(row);
+    });
+  }
+  const t = calcTotals();
+  document.getElementById("pill-count").textContent = qty;
+  document.getElementById("pill-total").textContent = fmtExact(t.total);
+  document.getElementById("drawer-sub").textContent = fmtExact(t.sub);
+  const discRow = document.getElementById("discount-row");
+  if (t.discount > 0) {
+    discRow.style.display = "flex";
+    document.getElementById("disc-label").textContent = "Discount (" + getActiveCodesLabel() + "):";
+    document.getElementById("drawer-disc").textContent = "-" + fmtExact(t.discount);
+  } else {
+    discRow.style.display = "none";
+  }
+  document.getElementById("tax-label").textContent = t.stateCode
+    ? "Tax (" + t.stateCode + " " + +(t.taxRate * 100).toFixed(3) + "%):"
+    : "State Tax (Select State):";
+  document.getElementById("drawer-tax").textContent = fmtExact(t.tax);
+  document.getElementById("drawer-ship").textContent = t.discountedSub === 0 ? "$0.00" : (t.ship === 0 ? "FREE" : fmtExact(t.ship));
+  document.getElementById("drawer-total").textContent = fmtExact(t.total);
+  document.getElementById("ship-tracker").textContent = t.discountedSub >= FREE_SHIP_THRESHOLD
+    ? "🎉 QUALIFIES FOR FREE SHIPPING!"
+    : "Add " + fmt(FREE_SHIP_THRESHOLD - t.discountedSub) + " more for FREE SHIPPING ($10 flat under $100)";
 }
 function toggleDrawer(open) {
-document.getElementById("drawer-overlay").style.display = open ? "block" : "none";
+  document.getElementById("drawer-overlay").style.display = open ? "block" : "none";
 }
 function setPay(method) {
-payMethod = method;
-document.getElementById("pay-venmo").classList.toggle("active", method === "Venmo");
-document.getElementById("pay-paypal").classList.toggle("active", method === "PayPal");
-document.getElementById("pay-square").classList.toggle("active", method === "Square Invoice");
-const btn = document.getElementById("submit-btn");
-if (method === "Venmo") btn.textContent = "SUBMIT & PAY WITH VENMO";
-else if (method === "PayPal") btn.textContent = "SUBMIT & PAY WITH PAYPAL";
-else btn.textContent = "SUBMIT & REQUEST SQUARE INVOICE";
+  payMethod = method;
+  document.getElementById("pay-venmo").classList.toggle("active", method === "Venmo");
+  document.getElementById("pay-paypal").classList.toggle("active", method === "PayPal");
+  document.getElementById("pay-square").classList.toggle("active", method === "Square Invoice");
+  const btn = document.getElementById("submit-btn");
+  if (method === "Venmo") btn.textContent = "SUBMIT & PAY WITH VENMO";
+  else if (method === "PayPal") btn.textContent = "SUBMIT & PAY WITH PAYPAL";
+  else btn.textContent = "SUBMIT & REQUEST SQUARE INVOICE";
 }
 function buildSummary(orderNum) {
-const NL = String.fromCharCode(10);
-const name = document.getElementById("cust-name").value.trim();
-const email = document.getElementById("cust-email").value.trim();
-const phone = document.getElementById("cust-phone").value.trim();
-const state = document.getElementById("cust-state").value;
-const addr = document.getElementById("cust-addr").value.trim();
-const t = calcTotals();
-const lines = cart.map(i => "• " + i.qty + "x " + i.name + " [" + i.pack + "] — " + fmtExact(i.unitPrice * i.qty)).join(NL);
-return "LABFX RESEARCH ORDER #" + orderNum +
-NL + "==============================" +
-NL + "Name: " + name +
-NL + "Email: " + email +
-NL + "Phone: " + phone +
-NL + "Address: " + addr + (state ? ", " + state : "") +
-NL + "Payment Method: " + payMethod +
-(activeCoupon ? NL + "Promo Code: " + activeCoupon : "") +
-NL + NL + "ITEMS:" + NL + lines +
-NL + "==============================" +
-NL + "Subtotal: " + fmtExact(t.sub) +
-(t.discount > 0 ? NL + "Discount (" + activeCoupon + "): -" + fmtExact(t.discount) : "") +
-NL + "Tax (" + (state || "N/A") + "): " + fmtExact(t.tax) +
-NL + "Shipping: " + (t.ship === 0 ? "FREE (Over $100)" : fmtExact(t.ship)) +
-NL + "TOTAL: " + fmtExact(t.total);
+  const NL = String.fromCharCode(10);
+  const name = document.getElementById("cust-name").value.trim();
+  const email = document.getElementById("cust-email").value.trim();
+  const phone = document.getElementById("cust-phone").value.trim();
+  const state = document.getElementById("cust-state").value;
+  const addr = document.getElementById("cust-addr").value.trim();
+  const t = calcTotals();
+  const lines = cart.map(i => "• " + i.qty + "x " + i.name + " [" + i.pack + "] — " + fmtExact(i.unitPrice * i.qty)).join(NL);
+  return "LABFX RESEARCH ORDER #" + orderNum +
+    NL + "==============================" +
+    NL + "Name: " + name +
+    NL + "Email: " + email +
+    NL + "Phone: " + phone +
+    NL + "Address: " + addr + (state ? ", " + state : "") +
+    NL + "Payment Method: " + payMethod +
+    (getActiveCodesLabel() ? NL + "Promo Code: " + getActiveCodesLabel() : "") +
+    NL + NL + "ITEMS:" + NL + lines +
+    NL + "==============================" +
+    NL + "Subtotal: " + fmtExact(t.sub) +
+    (t.discount > 0 ? NL + "Discount (" + getActiveCodesLabel() + "): -" + fmtExact(t.discount) : "") +
+    NL + "Tax (" + (state || "N/A") + "): " + fmtExact(t.tax) +
+    NL + "Shipping: " + (t.ship === 0 ? "FREE (Over $100)" : fmtExact(t.ship)) +
+    NL + "TOTAL: " + fmtExact(t.total);
 }
+
 async function submitOrder() {
-if (!cart.length) return alert("Your order is empty.");
-const name = document.getElementById("cust-name").value.trim();
-const email = document.getElementById("cust-email").value.trim();
-const phone = document.getElementById("cust-phone").value.trim();
-const state = document.getElementById("cust-state").value;
-const addr = document.getElementById("cust-addr").value.trim();
-if (!name || !email || !state || !addr) {
-return alert("Please enter your Name, Email, Shipping State, and Street Address.");
-}
-const orderNum = Math.floor(1000 + Math.random() * 9000);
-const t = calcTotals();
-const itemsList = cart.map(i => i.qty + "x " + i.name + " [" + i.pack + "] = " + fmtExact(i.unitPrice * i.qty)).join(" | ");
-const btn = document.getElementById("submit-btn");
-btn.disabled = true;
-btn.textContent = "SUBMITTING ORDER...";
-try {
-const formData = new URLSearchParams();
-formData.append("form-name", "labfx-orders");
-formData.append("order_number", "LABFX #" + orderNum);
-formData.append("customer_name", name);
-formData.append("customer_email", email);
-formData.append("customer_phone", phone);
-formData.append("shipping_state", state);
-formData.append("shipping_address", addr + ", " + state);
-formData.append("payment_method", payMethod);
-formData.append("coupon_code", activeCoupon || "None");
-formData.append("subtotal", fmtExact(t.sub));
-formData.append("discount_amount", t.discount > 0 ? "-" + fmtExact(t.discount) : "$0.00");
-formData.append("tax_amount", fmtExact(t.tax));
-formData.append("shipping_cost", t.ship === 0 ? "FREE" : fmtExact(t.ship));
-formData.append("order_total", fmtExact(t.total));
-formData.append("order_items", itemsList);
-const hdrs = {};
-hdrs["Content-Type"] = "application/x-www-form-urlencoded";
-await fetch("/", {
-method: "POST",
-headers: hdrs,
-body: formData.toString()
-});
-} catch (err) {}
-btn.disabled = false;
-setPay(payMethod);
-const amt = t.total.toFixed(2);
-const noteParts = ["LABFX Order #" + orderNum];
-if (activeCoupon) noteParts.push("Promo: " + activeCoupon);
-if (t.tax > 0) noteParts.push("Tax: " + fmtExact(t.tax));
-noteParts.push(t.ship === 0 ? "Free Ship" : "Ship: " + fmtExact(t.ship));
-const fullMemo = encodeURIComponent(noteParts.join(" | "));
+  if (!cart.length) return alert("Your order is empty.");
+  const name = document.getElementById("cust-name").value.trim();
+  const email = document.getElementById("cust-email").value.trim();
+  const phone = document.getElementById("cust-phone").value.trim();
+  const state = document.getElementById("cust-state").value;
+  const addr = document.getElementById("cust-addr").value.trim();
+  if (!name || !email || !state || !addr) {
+    return alert("Please enter your Name, Email, Shipping State, and Street Address.");
+  }
+  const orderNum = Math.floor(1000 + Math.random() * 9000);
+  const t = calcTotals();
+  const itemsList = cart.map(i => i.qty + "x " + i.name + " [" + i.pack + "] = " + fmtExact(i.unitPrice * i.qty)).join(" | ");
+  const btn = document.getElementById("submit-btn");
+  btn.disabled = true;
+  btn.textContent = "SUBMITTING ORDER...";
+  try {
+    const formData = new URLSearchParams();
+    formData.append("form-name", "labfx-orders");
+    formData.append("order_number", "LABFX #" + orderNum);
+    formData.append("customer_name", name);
+    formData.append("customer_email", email);
+    formData.append("customer_phone", phone);
+    formData.append("shipping_state", state);
+    formData.append("shipping_address", addr + ", " + state);
+    formData.append("payment_method", payMethod);
+    formData.append("coupon_code", getActiveCodesLabel() || "None");
+    formData.append("subtotal", fmtExact(t.sub));
+    formData.append("discount_amount", t.discount > 0 ? "-" + fmtExact(t.discount) : "$0.00");
+    formData.append("tax_amount", fmtExact(t.tax));
+    formData.append("shipping_cost", t.ship === 0 ? "FREE" : fmtExact(t.ship));
+    formData.append("order_total", fmtExact(t.total));
+    formData.append("order_items", itemsList);
+    const hdrs = {};
+    hdrs["Content-Type"] = "application/x-www-form-urlencoded";
+    await fetch("/", {
+      method: "POST",
+      headers: hdrs,
+      body: formData.toString()
+    });
+  } catch (err) {}
+  btn.disabled = false;
+  setPay(payMethod);
+  const amt = t.total.toFixed(2);
+  const noteParts = ["LABFX Order #" + orderNum];
+  if (getActiveCodesLabel()) noteParts.push("Promo: " + getActiveCodesLabel());
+  if (t.tax > 0) noteParts.push("Tax: " + fmtExact(t.tax));
+  noteParts.push(t.ship === 0 ? "Free Ship" : "Ship: " + fmtExact(t.ship));
+  const fullMemo = encodeURIComponent(noteParts.join(" | "));
   let payUrl = "";
   let btnLabel = "DONE";
-    if (payMethod === "Venmo") {
+  if (payMethod === "Venmo") {
     payUrl = "https://venmo.com" + "/" + VENMO_USER + "?txn=pay&amount=" + amt + "&note=" + fullMemo;
     btnLabel = "CONTINUE TO VENMO (" + fmtExact(t.total) + ")";
   } else if (payMethod === "PayPal") {
@@ -653,7 +666,7 @@ const fullMemo = encodeURIComponent(noteParts.join(" | "));
       ${itemRows}
       <div style="border-top:1px solid #dde6ea;margin-top:8px;padding-top:8px;font-size:12.5px;">
         <div style="display:flex;justify-content:space-between;margin:3px 0;"><span>Subtotal:</span><span>${fmtExact(t.sub)}</span></div>
-        ${t.discount > 0 ? `<div style="display:flex;justify-content:space-between;margin:3px 0;color:#00838f;font-weight:800;"><span>Discount (${activeCoupon}):</span><span>-${fmtExact(t.discount)}</span></div>` : ""}
+      ${t.discount > 0 ? `<div style="display:flex;justify-content:space-between;margin:3px 0;color:#00838f;font-weight:800;"><span>Discount (${getActiveCodesLabel()}):</span><span>-${fmtExact(t.discount)}</span></div>` : ""}
         <div style="display:flex;justify-content:space-between;margin:3px 0;"><span>Tax (${state}):</span><span>${fmtExact(t.tax)}</span></div>
         <div style="display:flex;justify-content:space-between;margin:3px 0;"><span>Shipping:</span><span>${t.ship === 0 ? "FREE" : fmtExact(t.ship)}</span></div>
         <div style="display:flex;justify-content:space-between;margin-top:6px;padding-top:6px;border-top:1px solid #dde6ea;font-size:16px;font-weight:900;"><span>Total:</span><span>${fmtExact(t.total)}</span></div>
