@@ -440,7 +440,7 @@ msgEl.textContent = "Invalid promo code. Try FF20, FF10, TINY, TRAVELER, or WOND
 renderCart();
 }
 function calcTotals() {
-const sub = cart.reduce((acc, item) => acc + item.unitPrice * item.qty, 0);
+let sub = cart.reduce((acc, item) => acc + item.unitPrice * item.qty, 0);
 let discount = 0;
 if (activeCoupon === "FF20") {
 const singlesSub = cart.reduce((acc, item) => (!item.isMerch && item.pack === "Single") ? acc + item.unitPrice * item.qty : acc, 0);
@@ -454,8 +454,19 @@ const hasCase = cart.find(item => item.name === promo.name && item.qty > 0);
 const spendWithoutCase = hasCase ? sub - promo.price : sub;
 if (hasCase && spendWithoutCase >= promo.minSpend) {
 discount = +promo.price.toFixed(2);
+} else if (hasCase) {
+cart = cart.filter(item => !item.isPromoFree);
+activeCoupon = "";
+sub = cart.reduce((acc, item) => acc + item.unitPrice * item.qty, 0);
+const msgEl = document.getElementById("coupon-msg");
+if (msgEl) {
+msgEl.style.display = "block";
+msgEl.style.color = "#c62828";
+msgEl.textContent = "Minimum $" + promo.minSpend + " spend no longer met — free " + promo.name + " removed.";
 }
 }
+}
+
 const discountedSub = Math.max(0, +(sub - discount).toFixed(2));
 const stateCode = document.getElementById("cust-state").value;
 const taxRate = (stateCode && STATE_TAX_RATES[stateCode]) ? STATE_TAX_RATES[stateCode].rate : 0;
@@ -465,6 +476,7 @@ const total = +(discountedSub + tax + ship).toFixed(2);
 return { sub, discount, discountedSub, stateCode, taxRate, tax, ship, total };
 }
 function renderCart() {
+calcTotals();
 let qty = 0;
 const list = document.getElementById("cart-items");
 list.replaceChildren();
@@ -492,6 +504,7 @@ right.appendChild(minus); right.appendChild(qSpan); right.appendChild(plus); rig
 row.appendChild(left); row.appendChild(right);
 list.appendChild(row);
 });
+
 }
 const t = calcTotals();
 document.getElementById("pill-count").textContent = qty;
