@@ -455,7 +455,7 @@ const spendWithoutCase = hasCase ? sub - promo.price : sub;
 if (hasCase && spendWithoutCase >= promo.minSpend) {
 discount = +promo.price.toFixed(2);
 } else if (hasCase) {
-cart = cart.filter(item => !item.isPromoFree);
+cart = cart.filter(item => item.name !== promo.name);
 activeCoupon = "";
 sub = cart.reduce((acc, item) => acc + item.unitPrice * item.qty, 0);
 const msgEl = document.getElementById("coupon-msg");
