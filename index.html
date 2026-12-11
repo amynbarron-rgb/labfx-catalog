@@ -46,6 +46,11 @@
   .pk-disc { font-size: 9px; font-weight: 700; color: #00838f; margin-top: 1px; }
   .pk-btn.active .pk-disc { color: #7debf5; }
   .pk-price { font-size: 11.5px; font-weight: 900; margin-top: 2px; }
+   .pack-row.merch-single { grid-template-columns: 1fr; }
+  .pack-row.merch-case { grid-template-columns: 1fr 1.65fr; }
+  .pk-promo { background: #e6f7f9; border: 1px solid #80deea; border-radius: 8px; padding: 5px 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  .pk-promo-top { font-size: 10px; font-weight: 900; color: #006978; letter-spacing: 0.3px; }
+  .pk-promo-code { font-size: 9.5px; font-weight: 800; color: #092b32; margin-top: 2px; }
   .action-row { display: grid; grid-template-columns: 1.4fr 1fr; gap: 7px; margin-top: 9px; }
   .action-row.single-action { grid-template-columns: 1fr; }
   .btn-buy { background: #0097a7; color: #ffffff; border: none; border-radius: 8px; padding: 9px 8px; font-size: 11.5px; font-weight: 800; letter-spacing: 0.4px; cursor: pointer; }
@@ -316,72 +321,112 @@ btn.onclick = () => { activeCat = cat; renderCategories(); renderCatalog(); };
 bar.appendChild(btn);
 });
 }
+function getCasePromoByName(productName) {
+  for (const [code, promo] of Object.entries(FREE_CASE_PROMOS)) {
+    if (promo.name === productName) return { code, ...promo };
+  }
+  return null;
+}
+
 function renderCatalog() {
-const q = document.getElementById("search-input").value.toLowerCase();
-const grid = document.getElementById("catalog-grid");
-grid.replaceChildren();
-let count = 0;
-PRODUCTS.forEach((p, idx) => {
-if (activeCat !== "All" && p.cat !== activeCat) return;
-if (q && !p.name.toLowerCase().includes(q) && !p.cat.toLowerCase().includes(q)) return;
-count++;
-const isMerch = !!p.isMerch;
-const isOOS = !!p.outOfStock;
-const pIdx = isMerch ? 0 : (selectedPacks[idx] || 0);
-const curPack = PACKS[pIdx];
-const curPrice = isMerch ? p.price : packPrice(p.price, curPack);
-const card = el("div", "card");
-const vialCol = el("div", isMerch ? "vial-col merch-col" : "vial-col");
-const img = document.createElement("img");
-img.src = p.img; img.alt = p.name; img.loading = "lazy";
-vialCol.appendChild(img);
-const infoCol = el("div", "info-col");
-const top = document.createElement("div");
-top.appendChild(el("div", "p-name", p.name));
-if (p.dose) top.appendChild(el("div", "p-dose", p.dose));
-top.appendChild(el("div", "p-cat", "Category: " + p.cat));
-if (!isMerch) {
-const packRow = el("div", "pack-row");
-PACKS.forEach((pk, i) => {
-const btn = el("button", "pk-btn" + (i === pIdx ? " active" : ""));
-btn.type = "button";
-btn.onclick = () => { selectedPacks[idx] = i; renderCatalog(); };
-btn.appendChild(el("span", "pk-name", pk.short));
-btn.appendChild(el("span", "pk-disc", pk.badge || "\u00A0"));
-btn.appendChild(el("span", "pk-price", fmt(packPrice(p.price, pk))));
-packRow.appendChild(btn);
-});
-top.appendChild(packRow);
+  const q = document.getElementById("search-input").value.toLowerCase();
+  const grid = document.getElementById("catalog-grid");
+  grid.replaceChildren();
+  let count = 0;
+
+  PRODUCTS.forEach((p, idx) => {
+    if (activeCat !== "All" && p.cat !== activeCat) return;
+    if (q && !p.name.toLowerCase().includes(q) && !p.cat.toLowerCase().includes(q)) return;
+    count++;
+
+    const isMerch = !!p.isMerch;
+    const isOOS = !!p.outOfStock;
+    const pIdx = isMerch ? 0 : (selectedPacks[idx] || 0);
+    const curPack = PACKS[pIdx];
+    const curPrice = isMerch ? p.price : packPrice(p.price, curPack);
+
+    const card = el("div", "card");
+    const vialCol = el("div", isMerch ? "vial-col merch-col" : "vial-col");
+    const img = document.createElement("img");
+    img.src = p.img;
+    img.alt = p.name;
+    img.loading = "lazy";
+    vialCol.appendChild(img);
+
+    const infoCol = el("div", "info-col");
+    const top = document.createElement("div");
+    top.appendChild(el("div", "p-name", p.name));
+    if (p.dose) top.appendChild(el("div", "p-dose", p.dose));
+    top.appendChild(el("div", "p-cat", "Category: " + p.cat));
+
+    if (!isMerch) {
+      const packRow = el("div", "pack-row");
+      PACKS.forEach((pk, i) => {
+        const btn = el("button", "pk-btn" + (i === pIdx ? " active" : ""));
+        btn.type = "button";
+        btn.onclick = () => { selectedPacks[idx] = i; renderCatalog(); };
+        btn.appendChild(el("span", "pk-name", pk.short));
+        btn.appendChild(el("span", "pk-disc", pk.badge || "\u00A0"));
+        btn.appendChild(el("span", "pk-price", fmt(packPrice(p.price, pk))));
+        packRow.appendChild(btn);
+      });
+      top.appendChild(packRow);
+    } else {
+      const casePromo = getCasePromoByName(p.name);
+      const packRow = el("div", casePromo ? "pack-row merch-case" : "pack-row merch-single");
+
+      const singlePill = el("div", "pk-btn active");
+      singlePill.style.cursor = "default";
+      singlePill.appendChild(el("span", "pk-name", "Single"));
+      singlePill.appendChild(el("span", "pk-disc", "\u00A0"));
+      singlePill.appendChild(el("span", "pk-price", fmt(p.price)));
+      packRow.appendChild(singlePill);
+
+      if (casePromo) {
+        const promoPill = el("div", "pk-promo");
+        promoPill.appendChild(el("span", "pk-promo-top", "FREE WITH $" + casePromo.minSpend + "+ ORDER"));
+        promoPill.appendChild(el("span", "pk-promo-code", "USE CODE: " + casePromo.code));
+        packRow.appendChild(promoPill);
+      }
+
+      top.appendChild(packRow);
+    }
+
+    const actRow = el("div", isMerch ? "action-row single-action" : "action-row");
+    const buyBtn = isOOS
+      ? el("button", "btn-buy oos", "OUT OF STOCK")
+      : el("button", "btn-buy", "BUY NOW • " + fmt(curPrice));
+    buyBtn.type = "button";
+    buyBtn.id = "buy-" + idx;
+    if (isOOS) buyBtn.disabled = true;
+    else buyBtn.onclick = () => addToCart(idx);
+    actRow.appendChild(buyBtn);
+
+    if (!isMerch) {
+      if (p.coa) {
+        const coaLink = el("a", "btn-coa", "VIEW COA");
+        coaLink.href = p.coa;
+        coaLink.target = "_blank";
+        coaLink.rel = "noopener";
+        actRow.appendChild(coaLink);
+      } else {
+        const coaBtn = el("button", "btn-coa muted", "VIEW COA");
+        coaBtn.type = "button";
+        coaBtn.onclick = () => alert("COA for " + p.name + " (" + p.dose + ") available upon request at " + ORDER_EMAIL);
+        actRow.appendChild(coaBtn);
+      }
+    }
+
+    infoCol.appendChild(top);
+    infoCol.appendChild(actRow);
+    card.appendChild(vialCol);
+    card.appendChild(infoCol);
+    grid.appendChild(card);
+  });
+
+  document.getElementById("prod-count").textContent = count + (count === 1 ? " PRODUCT" : " PRODUCTS");
 }
-const actRow = el("div", isMerch ? "action-row single-action" : "action-row");
-const buyBtn = isOOS
-? el("button", "btn-buy oos", "OUT OF STOCK")
-: el("button", "btn-buy", "BUY NOW • " + fmt(curPrice));
-buyBtn.type = "button";
-buyBtn.id = "buy-" + idx;
-if (isOOS) buyBtn.disabled = true;
-else buyBtn.onclick = () => addToCart(idx);
-actRow.appendChild(buyBtn);
-if (!isMerch) {
-if (p.coa) {
-const coaLink = el("a", "btn-coa", "VIEW COA");
-coaLink.href = p.coa; coaLink.target = "_blank"; coaLink.rel = "noopener";
-actRow.appendChild(coaLink);
-} else {
-const coaBtn = el("button", "btn-coa muted", "VIEW COA");
-coaBtn.type = "button";
-coaBtn.onclick = () => alert("COA for " + p.name + " (" + p.dose + ") available upon request at " + ORDER_EMAIL);
-actRow.appendChild(coaBtn);
-}
-}
-infoCol.appendChild(top);
-infoCol.appendChild(actRow);
-card.appendChild(vialCol);
-card.appendChild(infoCol);
-grid.appendChild(card);
-});
-document.getElementById("prod-count").textContent = count + (count === 1 ? " PRODUCT" : " PRODUCTS");
-}
+
 function addToCart(idx) {
 const p = PRODUCTS[idx];
 if (p.outOfStock) return;
