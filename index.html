@@ -377,7 +377,7 @@ function renderCatalog() {
 
       const singlePill = el("div", "pk-btn active");
       singlePill.style.cursor = "default";
-      singlePill.appendChild(el("span", "pk-name", "Single"));
+      singlePill.appendChild(el("span", "pk-name", "Each"));
       singlePill.appendChild(el("span", "pk-disc", "\u00A0"));
       singlePill.appendChild(el("span", "pk-price", fmt(p.price)));
       packRow.appendChild(singlePill);
@@ -394,8 +394,8 @@ function renderCatalog() {
 
     const actRow = el("div", isMerch ? "action-row single-action" : "action-row");
     const buyBtn = isOOS
-      ? el("button", "btn-buy oos", "OUT OF STOCK")
-      : el("button", "btn-buy", "BUY NOW • " + fmt(curPrice));
+    ? el("button", "btn-buy oos", "OUT OF STOCK")
+    : el("button", "btn-buy", isMerch ? "BUY NOW" : "BUY NOW • " + fmt(curPrice));
     buyBtn.type = "button";
     buyBtn.id = "buy-" + idx;
     if (isOOS) buyBtn.disabled = true;
