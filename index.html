@@ -82,6 +82,96 @@
   .tot-grand { display: flex; justify-content: space-between; font-size: 16px; font-weight: 900; color: #0b1c22; border-top: 1px solid #dde6ea; padding-top: 8px; margin-top: 8px; }
   .btn-submit { width: 100%; background: #0097a7; color: #ffffff; border: none; border-radius: 10px; padding: 13px; font-size: 13px; font-weight: 900; letter-spacing: 0.5px; margin-top: 12px; cursor: pointer; }
   .btn-copy { width: 100%; background: #f0f5f7; color: #1d363e; border: 1px solid #cfdbe0; border-radius: 10px; padding: 10px; font-size: 12px; font-weight: 800; margin-top: 7px; cursor: pointer; }
+  /* LABFX Loyalty & VIP Rewards */
+  .loy-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: linear-gradient(135deg, rgba(36,216,216,0.18), rgba(94,234,212,0.08));
+    border: 1px solid rgba(36,216,216,0.6);
+    color: #5eead4;
+    border-radius: 999px;
+    padding: 5px 12px;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    cursor: pointer;
+    box-shadow: 0 0 14px rgba(36,216,216,0.2);
+  }
+  .loy-pill:active { transform: scale(0.96); }
+  .loy-modal-bd {
+    position: fixed;
+    inset: 0;
+    background: rgba(2,11,13,0.88);
+    backdrop-filter: blur(8px);
+    z-index: 120;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .loy-modal-bd.open { display: flex; }
+  .loy-modal {
+    width: 100%;
+    max-width: 400px;
+    background: #041518;
+    border: 1.5px solid #24d8d8;
+    border-radius: 20px;
+    padding: 22px 18px;
+    color: #e2e8f0;
+    box-shadow: 0 0 34px rgba(36,216,216,0.28);
+  }
+  .loy-bar-bg {
+    width: 100%;
+    height: 8px;
+    background: #0b2930;
+    border-radius: 999px;
+    overflow: hidden;
+    margin: 10px 0;
+    border: 1px solid #164e63;
+  }
+  .loy-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #24d8d8, #5eead4);
+    width: 0%;
+    transition: width 0.25s ease;
+  }
+  .loy-tier-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 9px 11px;
+    border-radius: 11px;
+    background: #061d22;
+    border: 1px solid #133c46;
+    margin-bottom: 7px;
+    font-size: 12.5px;
+  }
+  .loy-tier-row.unlocked {
+    border-color: #24d8d8;
+    background: rgba(36,216,216,0.1);
+  }
+  .loy-apply-btn {
+    width: 100%;
+    background: linear-gradient(135deg, #5eead4, #24d8d8);
+    color: #021316;
+    border: none;
+    border-radius: 11px;
+    padding: 11px 14px;
+    font-size: 13.5px;
+    font-weight: 900;
+    cursor: pointer;
+    margin-top: 8px;
+  }
+  .loy-cart-card {
+    background: #051b20;
+    border: 1px solid #164e63;
+    border-radius: 13px;
+    padding: 12px;
+    margin: 10px 0;
+    font-size: 12.5px;
+    color: #e2e8f0;
+  }
 </style>
 </head>
 <body>
@@ -498,13 +588,23 @@ function applyCoupon() {
 function calcTotals() {
   let sub = cart.reduce((acc, item) => acc + item.unitPrice * item.qty, 0);
   let pctDiscount = 0;
+  const casePromo = (activeCaseCode && FREE_CASE_PROMOS[activeCaseCode]) ? FREE_CASE_PROMOS[activeCaseCode] : null;
+  const nonCaseSub = cart.reduce((acc, item) => (casePromo && item.name === casePromo.name) ? acc : acc + item.unitPrice * item.qty, 0);
+
   if (activeDiscountCode === "FF20") {
     const singlesSub = cart.reduce((acc, item) => (!item.isMerch && item.pack === "Single") ? acc + item.unitPrice * item.qty : acc, 0);
     pctDiscount = +(singlesSub * 0.20).toFixed(2);
   } else if (activeDiscountCode === "FF10") {
     const packsSub = cart.reduce((acc, item) => (!item.isMerch && item.pack !== "Single") ? acc + item.unitPrice * item.qty : acc, 0);
     pctDiscount = +(packsSub * 0.10).toFixed(2);
+   } else if (activeDiscountCode === "VIP10") {
+    pctDiscount = Math.min(nonCaseSub, 10);
+  } else if (activeDiscountCode === "VIP20") {
+    pctDiscount = Math.min(nonCaseSub, 20);
+  } else if (activeDiscountCode === "VIP40") {
+    pctDiscount = Math.min(nonCaseSub, 40);
   }
+
   let caseDiscount = 0;
   if (activeCaseCode && FREE_CASE_PROMOS[activeCaseCode]) {
     const promo = FREE_CASE_PROMOS[activeCaseCode];
@@ -743,6 +843,222 @@ renderCategories();
 renderCatalog();
 renderCart();
 </script>
+   <!-- LABFX VIP Rewards Modal -->
+  <div class="loy-modal-bd" id="loyModalBd" onclick="if(event.target===this)toggleLoyModal(false)">
+    <div class="loy-modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <span style="color:#24d8d8;font-weight:900;font-size:16px;letter-spacing:0.5px;">⭐ LABFX REWARDS</span>
+        <button type="button" onclick="toggleLoyModal(false)" style="background:none;border:none;color:#94a3b8;font-size:18px;cursor:pointer;">✕</button>
+      </div>
+      <div style="font-size:12.5px;color:#94a3b8;margin-bottom:12px;">Earn <strong style="color:#fff;">1 point per $1 spent</strong>. Redeem points for instant dollar rewards—stackable with free cases!</div>
+
+      <div style="background:#061d22;border:1px solid #164e63;border-radius:14px;padding:12px;margin-bottom:12px;">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;">
+          <span style="font-size:22px;font-weight:900;color:#fff;" id="loyModalPts">0 pts</span>
+          <span style="font-size:12px;font-weight:800;color:#5eead4;" id="loyModalTier">Member</span>
+        </div>
+        <div class="loy-bar-bg"><div class="loy-bar-fill" id="loyModalFill"></div></div>
+        <div style="font-size:11.5px;color:#94a3b8;" id="loyModalNext">500 pts to unlock $10 OFF</div>
+      </div>
+
+      <div id="loyTiersList"></div>
+      <div id="loyModalAction"></div>
+    </div>
+  </div>
+
+  <script>
+  (function() {
+    const LOY_KEY = "labfx_rewards_pts_v1";
+    const TIERS = [
+      { code: "VIP10", name: "Tier 1 Reward", minPts: 500,  off: 10, label: "$10 OFF" },
+      { code: "VIP20", name: "Tier 2 Reward", minPts: 1000, off: 20, label: "$20 OFF" },
+      { code: "VIP40", name: "Tier 3 Reward", minPts: 2000, off: 40, label: "$40 OFF" }
+    ];
+
+    function getPts() {
+      return Math.max(0, Math.floor(Number(localStorage.getItem(LOY_KEY)) || 0));
+    }
+    function setPts(n) {
+      localStorage.setItem(LOY_KEY, String(Math.max(0, Math.floor(n))));
+      syncRewardsUI();
+    }
+    function getBestUnlockedTier(pts) {
+      let best = null;
+      for (const t of TIERS) {
+        if (pts >= t.minPts) best = t;
+      }
+      return best;
+    }
+
+    window.toggleLoyModal = function(show) {
+      const bd = document.getElementById("loyModalBd");
+      if (!bd) return;
+      if (show) syncRewardsUI();
+      bd.classList.toggle("open", show);
+    };
+
+    window.applyLoyaltyReward = function(code, label) {
+      activeDiscountCode = code;
+      const couponInp = document.getElementById("coupon-code") || document.querySelector('input[placeholder*="code" i], input[placeholder*="promo" i]');
+      if (couponInp) couponInp.value = code;
+
+      const msgEl = document.getElementById("coupon-msg");
+      if (msgEl) {
+        msgEl.style.display = "block";
+        msgEl.style.color = "#0d9488";
+        msgEl.textContent = "⭐ Reward " + code + " (" + label + ") applied! (Cannot stack with % promo codes; free cases still stack.)";
+      }
+
+      if (typeof renderCart === "function") renderCart();
+      syncRewardsUI();
+      toggleLoyModal(false);
+    };
+
+    function mountTopPill() {
+      if (document.getElementById("loyTopPill")) return;
+      const nodes = Array.from(document.querySelectorAll("div, span, p, header"));
+      const target = nodes.find(el => el.children.length === 0 && /55 PRODUCTS/i.test(el.textContent.trim()));
+      const pill = document.createElement("button");
+      pill.type = "button";
+      pill.id = "loyTopPill";
+      pill.className = "loy-pill";
+      pill.onclick = () => toggleLoyModal(true);
+      pill.innerHTML = '<span>⭐</span><span id="loyTopPts">0 pts</span>';
+
+      if (target && target.parentElement) {
+        target.style.display = "none";
+        target.parentElement.appendChild(pill);
+      } else {
+        pill.style.position = "fixed";
+        pill.style.top = "12px";
+        pill.style.right = "62px";
+        pill.style.zIndex = "95";
+        document.body.appendChild(pill);
+      }
+    }
+
+    function mountCartCard() {
+      if (document.getElementById("loyCartCard")) return;
+      const couponInp = document.getElementById("coupon-code") || document.querySelector('input[placeholder*="code" i], input[placeholder*="promo" i]');
+      if (!couponInp) return;
+      const row = couponInp.closest("div");
+      const container = row ? row.parentElement : couponInp.parentElement;
+      if (!container) return;
+
+      const card = document.createElement("div");
+      card.id = "loyCartCard";
+      card.className = "loy-cart-card";
+      card.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;font-weight:800;">
+          <span style="color:#5eead4;">⭐ Your Points: <span id="loyCartBal">0 pts</span></span>
+          <span style="color:#24d8d8;" id="loyCartEarn">This purchase earns +0 pts</span>
+        </div>
+        <div style="font-size:11.5px;color:#94a3b8;margin-top:4px;" id="loyCartSub"></div>
+        <div id="loyCartBtnWrap"></div>
+      `;
+      container.insertBefore(card, row || couponInp);
+    }
+
+    window.syncRewardsUI = function() {
+      mountTopPill();
+      mountCartCard();
+
+      const pts = getPts();
+      const unlocked = getBestUnlockedTier(pts);
+      const nextTier = TIERS.find(t => pts < t.minPts) || null;
+      const totals = (typeof calcTotals === "function") ? calcTotals() : { discountedSub: 0 };
+      const earnPts = Math.floor(totals.discountedSub || 0);
+
+      const topPts = document.getElementById("loyTopPts");
+      if (topPts) topPts.textContent = pts.toLocaleString() + " pts";
+
+      const mPts = document.getElementById("loyModalPts");
+      const mTier = document.getElementById("loyModalTier");
+      const mFill = document.getElementById("loyModalFill");
+      const mNext = document.getElementById("loyModalNext");
+      if (mPts) mPts.textContent = pts.toLocaleString() + " pts";
+      if (mTier) mTier.textContent = unlocked ? unlocked.label + " Unlocked" : "Member";
+
+      if (mFill && mNext) {
+        if (nextTier) {
+          const pct = Math.min(100, Math.round((pts / nextTier.minPts) * 100));
+          mFill.style.width = pct + "%";
+          mNext.textContent = (nextTier.minPts - pts).toLocaleString() + " more pts to unlock " + nextTier.label;
+        } else {
+          mFill.style.width = "100%";
+          mNext.textContent = "Top Reward Unlocked! ($40 OFF)";
+        }
+      }
+
+      const listEl = document.getElementById("loyTiersList");
+      if (listEl) {
+        listEl.innerHTML = TIERS.map(t => {
+          const isUnl = pts >= t.minPts;
+          return `<div class="loy-tier-row ${isUnl ? "unlocked" : ""}">
+            <span><strong>${t.minPts.toLocaleString()} pts</strong></span>
+            <span style="font-weight:800;color:${isUnl ? "#5eead4" : "#94a3b8"};">${isUnl ? "🔓 " : "🔒 "}${t.label}</span>
+          </div>`;
+        }).join("");
+      }
+
+      const actEl = document.getElementById("loyModalAction");
+      if (actEl) {
+        actEl.innerHTML = unlocked
+          ? `<button type="button" class="loy-apply-btn" onclick="applyLoyaltyReward('${unlocked.code}', '${unlocked.label}')">🔓 Auto-Apply ${unlocked.label} (${unlocked.minPts.toLocaleString()} pts)</button>`
+          : "";
+      }
+
+      const cBal = document.getElementById("loyCartBal");
+      const cEarn = document.getElementById("loyCartEarn");
+      const cSub = document.getElementById("loyCartSub");
+      const cWrap = document.getElementById("loyCartBtnWrap");
+      if (cBal) cBal.textContent = pts.toLocaleString() + " pts";
+      if (cEarn) cEarn.textContent = "This purchase earns +" + earnPts.toLocaleString() + " pts";
+      if (cSub) {
+        cSub.textContent = nextTier
+          ? `After this order: ${(pts + earnPts).toLocaleString()} pts (${Math.max(0, nextTier.minPts - (pts + earnPts)).toLocaleString()} pts away from ${nextTier.label})`
+          : "You've unlocked our highest $40 OFF reward!";
+      }
+      if (cWrap) {
+        if (unlocked) {
+          const alreadyApplied = (typeof activeDiscountCode !== "undefined" && activeDiscountCode === unlocked.code);
+          cWrap.innerHTML = alreadyApplied
+            ? `<div style="margin-top:6px;font-size:11.5px;font-weight:800;color:#5eead4;">✓ ${unlocked.label} (${unlocked.code}) applied • Free cases still stack!</div>`
+            : `<button type="button" class="loy-apply-btn" onclick="applyLoyaltyReward('${unlocked.code}', '${unlocked.label}')">🔓 Unlocked! Tap to Auto-Apply ${unlocked.label}</button>`;
+        } else {
+          cWrap.innerHTML = "";
+        }
+      }
+    };
+
+    if (typeof window.renderCart === "function") {
+      const origRender = window.renderCart;
+      window.renderCart = function() {
+        origRender.apply(this, arguments);
+        syncRewardsUI();
+      };
+    }
+
+    document.addEventListener("click", function(e) {
+      const btn = e.target.closest("button");
+      if (!btn) return;
+      if (/submit|place order|complete order|checkout/i.test(btn.textContent)) {
+        const totals = (typeof calcTotals === "function") ? calcTotals() : { discountedSub: 0 };
+        const earned = Math.floor(totals.discountedSub || 0);
+        if (earned > 0 && Array.isArray(cart) && cart.length > 0) {
+          const usedTier = TIERS.find(t => typeof activeDiscountCode !== "undefined" && activeDiscountCode === t.code);
+          const spentPts = usedTier ? usedTier.minPts : 0;
+          setPts(Math.max(0, getPts() - spentPts) + earned);
+          if (usedTier) activeDiscountCode = "";
+        }
+      }
+      setTimeout(syncRewardsUI, 50);
+    });
+
+    window.addEventListener("DOMContentLoaded", syncRewardsUI);
+    setTimeout(syncRewardsUI, 200);
+  })();
+  </script>
 </body>
 </html>
 
