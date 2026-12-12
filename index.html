@@ -201,14 +201,16 @@
 <div class="ship-bar">FREE SHIPPING ON ALL ORDERS OVER $100</div>
 
 <div class="controls">
-   <div class="meta-row" style="align-items:center;">
+  <div class="meta-row" style="align-items:center;">
     <span>RESEARCH CATALOG | A–Z</span>
     <div style="display:flex;align-items:center;gap:8px;">
       <span id="prod-count">56 PRODUCTS</span>
       <button type="button" id="loyTopPill" class="loy-pill" onclick="toggleLoyModal(true)"><span>⭐</span><span id="loyTopPts">0 pts</span></button>
     </div>
   </div>
-
+  <input id="search-input" class="search-box" type="search" placeholder="Search 56 products..." oninput="renderProducts()">
+  <div id="cat-pills" class="pills"></div>
+</div>
 
 <main id="catalog-grid" class="grid"></main>
 
