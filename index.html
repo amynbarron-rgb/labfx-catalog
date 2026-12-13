@@ -863,9 +863,9 @@ async function submitOrder() {
       </div>
     </div>
 
-       <button id="rcpt-copy-btn" type="button" class="btn-copy" style="margin-bottom:8px;background:#092b32;color:#ffffff;border:none;">📋 COPY RECEIPT TO CLIPBOARD</button>
+          <button id="rcpt-copy-btn" type="button" class="btn-copy" style="margin-bottom:8px;background:#092b32;color:#ffffff;border:none;">📋 COPY RECEIPT TO CLIPBOARD</button>
     ${payUrl
-      ? `<a id="rcpt-pay-link" href="${payUrl}" class="btn-submit" style="display:block;text-align:center;text-decoration:none;margin-top:0;">${btnLabel}</a>`
+      ? `<a id="rcpt-pay-link" href="${payUrl}" target="_blank" rel="noopener" class="btn-submit" style="display:block;text-align:center;text-decoration:none;margin-top:0;">${btnLabel}</a>`
       : `<button type="button" class="btn-submit" style="margin-top:0;" onclick="location.reload()">DONE</button>`
     }
   `;
@@ -876,13 +876,22 @@ async function submitOrder() {
   };
   const rcptPayLink = document.getElementById("rcpt-pay-link");
   if (rcptPayLink) {
-    rcptPayLink.onclick = function() {
-      setTimeout(() => {
+    rcptPayLink.addEventListener("click", function() {
+      let didReset = false;
+      const cleanUp = () => {
+        if (didReset) return;
+        didReset = true;
         location.reload();
-      }, 450);
-    };
+      };
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") cleanUp();
+      }, { once: true });
+      window.addEventListener("pageshow", cleanUp, { once: true });
+      setTimeout(cleanUp, 1500);
+    });
   }
 }
+
 
 function copyOrder() {
   if (!cart.length) return alert("Your order is empty.");
@@ -1074,14 +1083,12 @@ const ORDERS_SYNC_URL = "https://script.google.com/macros/s/AKfycbyDWctlXTBKKnGs
         t: String(Date.now())
       });
 
-      try {
-        await fetch(ORDERS_SYNC_URL + "?" + params.toString());
+            try {
+        await fetch(ORDERS_SYNC_URL + "?" + params.toString(), { mode: "no-cors" });
         if (usedTier) activeDiscountCode = "";
-        await syncRewardsByEmail(email);
+        setTimeout(() => syncRewardsByEmail(email), 1200);
       } catch (err) {}
     };
-
-
 
     window.toggleLoyModal = function(show) {
       const bd = document.getElementById("loyModalBd");
