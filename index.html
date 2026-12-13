@@ -863,9 +863,9 @@ async function submitOrder() {
       </div>
     </div>
 
-    <button id="rcpt-copy-btn" type="button" class="btn-copy" style="margin-bottom:8px;background:#092b32;color:#ffffff;border:none;">📋 COPY RECEIPT TO CLIPBOARD</button>
+       <button id="rcpt-copy-btn" type="button" class="btn-copy" style="margin-bottom:8px;background:#092b32;color:#ffffff;border:none;">📋 COPY RECEIPT TO CLIPBOARD</button>
     ${payUrl
-      ? `<a href="${payUrl}" class="btn-submit" style="display:block;text-align:center;text-decoration:none;margin-top:0;">${btnLabel}</a>`
+      ? `<a id="rcpt-pay-link" href="${payUrl}" class="btn-submit" style="display:block;text-align:center;text-decoration:none;margin-top:0;">${btnLabel}</a>`
       : `<button type="button" class="btn-submit" style="margin-top:0;" onclick="location.reload()">DONE</button>`
     }
   `;
@@ -874,15 +874,13 @@ async function submitOrder() {
       this.textContent = "✓ RECEIPT COPIED!";
     });
   };
-
-  if (typeof resetOrderPointsLock === "function") resetOrderPointsLock();
-  const payLink = drawer.querySelector("a.btn-submit");
-  if (payLink) {
-    payLink.addEventListener("click", function() {
-      if (typeof awardOrderPointsOnce === "function") {
-        awardOrderPointsOnce(t.discountedSub, activeDiscountCode);
-      }
-    });
+  const rcptPayLink = document.getElementById("rcpt-pay-link");
+  if (rcptPayLink) {
+    rcptPayLink.onclick = function() {
+      setTimeout(() => {
+        location.reload();
+      }, 450);
+    };
   }
 }
 
@@ -1009,10 +1007,9 @@ renderCart();
     </div>
   </div>
 
-
     <script>
   (function() {
-    const ORDERS_SYNC_URL = "https://script.google.com/macros/s/AKfycbzwkc_-sH6t0TlXGjsYLSlfbH5588IU59-6qTFq_ye0Ghh_mQT9vQncNFDbQyQ0IFi0/exec";
+const ORDERS_SYNC_URL = "https://script.google.com/macros/s/AKfycbyDWctlXTBKKnGsF8GwhAXMAGhYAG0-AHR1GwkO8n3fHW_FCOR1c5lOdmInz9MTShB4/exec";
     const EMAIL_KEY = "labfx_rewards_email_v3";
     const PTS_KEY = "labfx_rewards_pts_v3";
     const PEND_KEY = "labfx_rewards_pend_v3";
@@ -1051,30 +1048,39 @@ renderCart();
                }
       } catch (err) {}
     };
-    window.logOrderToRewardsSheet = async function(orderPayload) {
-
+       window.logOrderToRewardsSheet = async function(orderPayload) {
       const email = String(orderPayload.email || "").trim().toLowerCase();
       if (email) localStorage.setItem(EMAIL_KEY, email);
       const usedTier = TIERS.find(t => t.code === orderPayload.usedCode);
       const spentPts = usedTier ? usedTier.minPts : 0;
 
+      const params = new URLSearchParams({
+        action: "save",
+        orderNumber: orderPayload.orderNumber || "",
+        name: orderPayload.name || "",
+        email: email,
+        phone: orderPayload.phone || "",
+        address: orderPayload.address || "",
+        paymentMethod: orderPayload.paymentMethod || "",
+        promoCodes: orderPayload.promoCodes || "None",
+        subtotal: String(orderPayload.subtotal || 0),
+        discount: String(orderPayload.discount || 0),
+        tax: String(orderPayload.tax || 0),
+        shipping: String(orderPayload.shipping || 0),
+        total: String(orderPayload.total || 0),
+        pointsEarned: String(orderPayload.pointsEarned || 0),
+        pointsSpent: String(spentPts),
+        items: orderPayload.items || "",
+        t: String(Date.now())
+      });
+
       try {
-        await fetch(ORDERS_SYNC_URL, {
-          method: "POST",
-          mode: "no-cors",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({
-            ...orderPayload,
-            pointsSpent: spentPts
-          })
-        });
+        await fetch(ORDERS_SYNC_URL + "?" + params.toString());
         if (usedTier) activeDiscountCode = "";
-        setTimeout(() => {
-          if (typeof autoSyncRewards === "function") autoSyncRewards(email);
-          else if (typeof syncRewardsByEmail === "function") syncRewardsByEmail(email);
-        }, 1200);
+        await syncRewardsByEmail(email);
       } catch (err) {}
     };
+
 
 
     window.toggleLoyModal = function(show) {
