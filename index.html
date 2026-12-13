@@ -231,16 +231,22 @@
       <button class="close-btn" type="button" onclick="toggleDrawer(false)">✕ CLOSE</button>
     </div>
     <div id="cart-items"></div>
-    <div id="ship-tracker" class="ship-note"></div>
+        <div id="ship-tracker" class="ship-note"></div>
 
-    <input id="cust-name" class="field" type="text" placeholder="Full Name *">
-    <input id="cust-email" class="field" type="email" placeholder="Email Address *">
-    <input id="cust-phone" class="field" type="tel" placeholder="Phone Number">
+    <input id="cust-name" class="field" type="text" placeholder="Full Name *" autocomplete="name">
+    <input id="cust-email" class="field" type="email" placeholder="Email Address *" autocomplete="email">
+    <input id="cust-phone" class="field" type="tel" placeholder="Phone Number" autocomplete="tel">
     <select id="cust-state" class="field" onchange="renderCart()">
       <option value="">Select Shipping State (For Tax) *</option>
     </select>
-    <input id="cust-addr" class="field" type="text" placeholder="Street Address, City, ZIP *">
+    <input id="cust-addr" class="field" type="text" placeholder="Street Address (e.g. 123 Main St, Apt 4) *" autocomplete="street-address">
+    <div style="display:grid;grid-template-columns:1.5fr 1fr;gap:8px;">
+      <input id="cust-city" class="field" type="text" placeholder="City *" autocomplete="address-level2">
+      <input id="cust-zip" class="field" type="text" inputmode="numeric" maxlength="5" placeholder="5-Digit ZIP *" autocomplete="postal-code">
+    </div>
+
     <div class="pay-lbl">PAYMENT METHOD:</div>
+
     <div class="pay-tabs">
       <button id="pay-venmo" class="pay-tab active" type="button" onclick="setPay('Venmo')">Venmo</button>
       <button id="pay-paypal" class="pay-tab" type="button" onclick="setPay('PayPal')">PayPal</button>
@@ -713,7 +719,10 @@ function buildSummary(orderNum) {
   const email = document.getElementById("cust-email").value.trim();
   const phone = document.getElementById("cust-phone").value.trim();
   const state = document.getElementById("cust-state").value;
-  const addr = document.getElementById("cust-addr").value.trim();
+  const street = document.getElementById("cust-addr").value.trim();
+  const city = (document.getElementById("cust-city")?.value || "").trim();
+  const zip = (document.getElementById("cust-zip")?.value || "").replace(/\D/g, "").slice(0, 5);
+  const fullAddr = [street, city, (state ? state + (zip ? " " + zip : "") : zip)].filter(Boolean).join(", ");
   const t = calcTotals();
   const lines = cart.map(i => "• " + i.qty + "x " + i.name + " [" + i.pack + "] — " + fmtExact(i.unitPrice * i.qty)).join(NL);
   return "LABFX RESEARCH ORDER #" + orderNum +
@@ -721,7 +730,7 @@ function buildSummary(orderNum) {
     NL + "Name: " + name +
     NL + "Email: " + email +
     NL + "Phone: " + phone +
-    NL + "Address: " + addr + (state ? ", " + state : "") +
+    NL + "Address: " + fullAddr +
     NL + "Payment Method: " + payMethod +
     (getActiveCodesLabel() ? NL + "Promo Code: " + getActiveCodesLabel() : "") +
     NL + NL + "ITEMS:" + NL + lines +
@@ -739,10 +748,17 @@ async function submitOrder() {
   const email = document.getElementById("cust-email").value.trim();
   const phone = document.getElementById("cust-phone").value.trim();
   const state = document.getElementById("cust-state").value;
-  const addr = document.getElementById("cust-addr").value.trim();
-  if (!name || !email || !state || !addr) {
-    return alert("Please enter your Name, Email, Shipping State, and Street Address.");
+  const street = document.getElementById("cust-addr").value.trim();
+  const city = (document.getElementById("cust-city")?.value || "").trim();
+  const zip = (document.getElementById("cust-zip")?.value || "").replace(/\D/g, "").slice(0, 5);
+
+  if (!name || !email || !email.includes("@")) {
+    return alert("Please enter your Full Name and a valid Email Address.");
   }
+  if (!state || !street || street.length < 4 || !city || zip.length !== 5) {
+    return alert("Please select your Shipping State and enter your complete Street Address, City, and 5-Digit ZIP Code.");
+  }
+  const addr = street + ", " + city + ", " + state + " " + zip;
   const orderNum = Math.floor(1000 + Math.random() * 9000);
   const t = calcTotals();
   const itemsList = cart.map(i => i.qty + "x " + i.name + " [" + i.pack + "] = " + fmtExact(i.unitPrice * i.qty)).join(" | ");
@@ -757,7 +773,7 @@ async function submitOrder() {
     formData.append("customer_email", email);
     formData.append("customer_phone", phone);
     formData.append("shipping_state", state);
-    formData.append("shipping_address", addr + ", " + state);
+    formData.append("shipping_address", addr);
     formData.append("payment_method", payMethod);
     formData.append("coupon_code", getActiveCodesLabel() || "None");
     formData.append("subtotal", fmtExact(t.sub));
@@ -766,13 +782,13 @@ async function submitOrder() {
     formData.append("shipping_cost", t.ship === 0 ? "FREE" : fmtExact(t.ship));
     formData.append("order_total", fmtExact(t.total));
     formData.append("order_items", itemsList);
-       if (typeof logOrderToRewardsSheet === "function") {
+    if (typeof logOrderToRewardsSheet === "function") {
       await logOrderToRewardsSheet({
         orderNumber: "LABFX #" + orderNum,
         name: name,
         email: email,
         phone: phone,
-        address: addr + ", " + state,
+        address: addr,
         paymentMethod: payMethod,
         promoCodes: getActiveCodesLabel() || "None",
         subtotal: t.sub,
@@ -832,7 +848,7 @@ async function submitOrder() {
     <div style="background:#f7fafb;border:1px solid #dde6ea;border-radius:10px;padding:11px;margin-bottom:10px;font-size:12px;line-height:1.5;">
       <div><strong>Name:</strong> ${name}</div>
       <div><strong>Email:</strong> ${email}</div>
-      <div><strong>Ship To:</strong> ${addr}, ${state}</div>
+      <div><strong>Ship To:</strong> ${addr}</div>
       <div><strong>Payment:</strong> ${payMethod}</div>
     </div>
 
@@ -1032,11 +1048,11 @@ renderCart();
           localStorage.setItem(PTS_KEY, String(Math.max(0, Math.floor(Number(data.pts) || 0))));
           localStorage.setItem(PEND_KEY, String(Math.max(0, Math.floor(Number(data.pendingPts) || 0))));
           syncRewardsUI();
-        }
+               }
       } catch (err) {}
     };
-
     window.logOrderToRewardsSheet = async function(orderPayload) {
+
       const email = String(orderPayload.email || "").trim().toLowerCase();
       if (email) localStorage.setItem(EMAIL_KEY, email);
       const usedTier = TIERS.find(t => t.code === orderPayload.usedCode);
@@ -1045,6 +1061,7 @@ renderCart();
       try {
         await fetch(ORDERS_SYNC_URL, {
           method: "POST",
+          mode: "no-cors",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify({
             ...orderPayload,
@@ -1052,9 +1069,13 @@ renderCart();
           })
         });
         if (usedTier) activeDiscountCode = "";
-        await syncRewardsByEmail(email);
+        setTimeout(() => {
+          if (typeof autoSyncRewards === "function") autoSyncRewards(email);
+          else if (typeof syncRewardsByEmail === "function") syncRewardsByEmail(email);
+        }, 1200);
       } catch (err) {}
     };
+
 
     window.toggleLoyModal = function(show) {
       const bd = document.getElementById("loyModalBd");
