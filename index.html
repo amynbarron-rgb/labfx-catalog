@@ -766,6 +766,25 @@ async function submitOrder() {
     formData.append("shipping_cost", t.ship === 0 ? "FREE" : fmtExact(t.ship));
     formData.append("order_total", fmtExact(t.total));
     formData.append("order_items", itemsList);
+       if (typeof logOrderToRewardsSheet === "function") {
+      await logOrderToRewardsSheet({
+        orderNumber: "LABFX #" + orderNum,
+        name: name,
+        email: email,
+        phone: phone,
+        address: addr + ", " + state,
+        paymentMethod: payMethod,
+        promoCodes: getActiveCodesLabel() || "None",
+        subtotal: t.sub,
+        discount: t.discount,
+        tax: t.tax,
+        shipping: t.ship,
+        total: t.total,
+        pointsEarned: Math.floor(t.discountedSub || 0),
+        usedCode: activeDiscountCode,
+        items: itemsList
+      });
+    }
     const hdrs = {};
     hdrs["Content-Type"] = "application/x-www-form-urlencoded";
     await fetch("/", {
@@ -773,6 +792,7 @@ async function submitOrder() {
       headers: hdrs,
       body: formData.toString()
     });
+
   } catch (err) {}
   btn.disabled = false;
   setPay(payMethod);
@@ -833,12 +853,21 @@ async function submitOrder() {
       : `<button type="button" class="btn-submit" style="margin-top:0;" onclick="location.reload()">DONE</button>`
     }
   `;
-
   document.getElementById("rcpt-copy-btn").onclick = function() {
     navigator.clipboard.writeText(receiptText).then(() => {
       this.textContent = "✓ RECEIPT COPIED!";
     });
   };
+
+  if (typeof resetOrderPointsLock === "function") resetOrderPointsLock();
+  const payLink = drawer.querySelector("a.btn-submit");
+  if (payLink) {
+    payLink.addEventListener("click", function() {
+      if (typeof awardOrderPointsOnce === "function") {
+        awardOrderPointsOnce(t.discountedSub, activeDiscountCode);
+      }
+    });
+  }
 }
 
 function copyOrder() {
@@ -950,39 +979,90 @@ renderCart();
         <div style="font-size:11.5px;color:#94a3b8;" id="loyModalNext">500 pts to unlock $10 OFF</div>
       </div>
 
+          <div style="background:#061d22;border:1px solid #164e63;border-radius:12px;padding:10px;margin-bottom:12px;">
+        <div style="font-size:11px;font-weight:800;color:#5eead4;margin-bottom:6px;">📧 SYNC YOUR VERIFIED POINTS BY EMAIL</div>
+        <div style="display:flex;gap:6px;">
+          <input id="loyEmailInp" type="email" placeholder="Enter your order email" style="flex:1;background:#041518;border:1px solid #164e63;border-radius:8px;padding:8px 10px;color:#fff;font-size:12.5px;outline:none;">
+          <button type="button" onclick="syncRewardsByEmail()" style="background:#24d8d8;color:#021316;border:none;border-radius:8px;padding:8px 12px;font-size:12px;font-weight:900;cursor:pointer;">CHECK</button>
+        </div>
+        <div id="loyPendingNote" style="font-size:11px;color:#fbbf24;font-weight:700;margin-top:5px;display:none;"></div>
+      </div>
+
       <div id="loyTiersList"></div>
       <div id="loyModalAction"></div>
     </div>
   </div>
 
-  <script>
+
+    <script>
   (function() {
-    const LOY_KEY = "labfx_rewards_pts_v1";
+    const ORDERS_SYNC_URL = "https://script.google.com/macros/s/AKfycbzwkc_-sH6t0TlXGjsYLSlfbH5588IU59-6qTFq_ye0Ghh_mQT9vQncNFDbQyQ0IFi0/exec";
+    const EMAIL_KEY = "labfx_rewards_email_v3";
+    const PTS_KEY = "labfx_rewards_pts_v3";
+    const PEND_KEY = "labfx_rewards_pend_v3";
     const TIERS = [
       { code: "VIP10", name: "Tier 1 Reward", minPts: 500,  off: 10, label: "$10 OFF" },
       { code: "VIP20", name: "Tier 2 Reward", minPts: 1000, off: 20, label: "$20 OFF" },
       { code: "VIP40", name: "Tier 3 Reward", minPts: 2000, off: 40, label: "$40 OFF" }
     ];
 
-    function getPts() {
-      return Math.max(0, Math.floor(Number(localStorage.getItem(LOY_KEY)) || 0));
-    }
-    function setPts(n) {
-      localStorage.setItem(LOY_KEY, String(Math.max(0, Math.floor(n))));
-      syncRewardsUI();
-    }
+    function getPts() { return Math.max(0, Math.floor(Number(localStorage.getItem(PTS_KEY)) || 0)); }
+    function getPendingPts() { return Math.max(0, Math.floor(Number(localStorage.getItem(PEND_KEY)) || 0)); }
     function getBestUnlockedTier(pts) {
       let best = null;
-      for (const t of TIERS) {
-        if (pts >= t.minPts) best = t;
-      }
+      for (const t of TIERS) { if (pts >= t.minPts) best = t; }
       return best;
     }
+
+    window.syncRewardsByEmail = async function(overrideEmail) {
+      const inp = document.getElementById("loyEmailInp");
+      const custInp = document.getElementById("cust-email");
+      const raw = overrideEmail || (inp && inp.value) || (custInp && custInp.value) || localStorage.getItem(EMAIL_KEY) || "";
+      const email = raw.trim().toLowerCase();
+      if (!email || !email.includes("@")) return;
+
+      localStorage.setItem(EMAIL_KEY, email);
+      if (inp && !inp.value) inp.value = email;
+      if (custInp && !custInp.value) custInp.value = email;
+
+      try {
+        const res = await fetch(ORDERS_SYNC_URL + "?email=" + encodeURIComponent(email) + "&t=" + Date.now());
+        const data = await res.json();
+        if (data && data.ok) {
+          localStorage.setItem(PTS_KEY, String(Math.max(0, Math.floor(Number(data.pts) || 0))));
+          localStorage.setItem(PEND_KEY, String(Math.max(0, Math.floor(Number(data.pendingPts) || 0))));
+          syncRewardsUI();
+        }
+      } catch (err) {}
+    };
+
+    window.logOrderToRewardsSheet = async function(orderPayload) {
+      const email = String(orderPayload.email || "").trim().toLowerCase();
+      if (email) localStorage.setItem(EMAIL_KEY, email);
+      const usedTier = TIERS.find(t => t.code === orderPayload.usedCode);
+      const spentPts = usedTier ? usedTier.minPts : 0;
+
+      try {
+        await fetch(ORDERS_SYNC_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            ...orderPayload,
+            pointsSpent: spentPts
+          })
+        });
+        if (usedTier) activeDiscountCode = "";
+        await syncRewardsByEmail(email);
+      } catch (err) {}
+    };
 
     window.toggleLoyModal = function(show) {
       const bd = document.getElementById("loyModalBd");
       if (!bd) return;
-      if (show) syncRewardsUI();
+      if (show) {
+        syncRewardsUI();
+        syncRewardsByEmail();
+      }
       bd.classList.toggle("open", show);
     };
 
@@ -990,14 +1070,12 @@ renderCart();
       activeDiscountCode = code;
       const couponInp = document.getElementById("coupon-code") || document.querySelector('input[placeholder*="code" i], input[placeholder*="promo" i]');
       if (couponInp) couponInp.value = code;
-
       const msgEl = document.getElementById("coupon-msg");
       if (msgEl) {
         msgEl.style.display = "block";
         msgEl.style.color = "#0d9488";
         msgEl.textContent = "⭐ Reward " + code + " (" + label + ") applied! (Cannot stack with % promo codes; free cases still stack.)";
       }
-
       if (typeof renderCart === "function") renderCart();
       syncRewardsUI();
       toggleLoyModal(false);
@@ -1006,7 +1084,7 @@ renderCart();
     function mountTopPill() {
       if (document.getElementById("loyTopPill")) return;
       const nodes = Array.from(document.querySelectorAll("div, span, p, header"));
-      const target = nodes.find(el => el.children.length === 0 && /55 PRODUCTS/i.test(el.textContent.trim()));
+      const target = nodes.find(el => el.children.length === 0 && /56 PRODUCTS/i.test(el.textContent.trim()));
       const pill = document.createElement("button");
       pill.type = "button";
       pill.id = "loyTopPill";
@@ -1039,8 +1117,8 @@ renderCart();
       card.className = "loy-cart-card";
       card.innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:center;font-weight:800;">
-          <span style="color:#5eead4;">⭐ Your Points: <span id="loyCartBal">0 pts</span></span>
-          <span style="color:#24d8d8;" id="loyCartEarn">This purchase earns +0 pts</span>
+          <span style="color:#5eead4;">⭐ Verified Points: <span id="loyCartBal">0 pts</span></span>
+          <span style="color:#24d8d8;" id="loyCartEarn">+0 pts once paid</span>
         </div>
         <div style="font-size:11.5px;color:#94a3b8;margin-top:4px;" id="loyCartSub"></div>
         <div id="loyCartBtnWrap"></div>
@@ -1053,6 +1131,7 @@ renderCart();
       mountCartCard();
 
       const pts = getPts();
+      const pend = getPendingPts();
       const unlocked = getBestUnlockedTier(pts);
       const nextTier = TIERS.find(t => pts < t.minPts) || null;
       const totals = (typeof calcTotals === "function") ? calcTotals() : { discountedSub: 0 };
@@ -1065,8 +1144,17 @@ renderCart();
       const mTier = document.getElementById("loyModalTier");
       const mFill = document.getElementById("loyModalFill");
       const mNext = document.getElementById("loyModalNext");
+      const mPend = document.getElementById("loyPendingNote");
       if (mPts) mPts.textContent = pts.toLocaleString() + " pts";
       if (mTier) mTier.textContent = unlocked ? unlocked.label + " Unlocked" : "Member";
+      if (mPend) {
+        if (pend > 0) {
+          mPend.style.display = "block";
+          mPend.textContent = "⏳ +" + pend.toLocaleString() + " pts pending payment verification";
+        } else {
+          mPend.style.display = "none";
+        }
+      }
 
       if (mFill && mNext) {
         if (nextTier) {
@@ -1102,10 +1190,10 @@ renderCart();
       const cSub = document.getElementById("loyCartSub");
       const cWrap = document.getElementById("loyCartBtnWrap");
       if (cBal) cBal.textContent = pts.toLocaleString() + " pts";
-      if (cEarn) cEarn.textContent = "This purchase earns +" + earnPts.toLocaleString() + " pts";
+      if (cEarn) cEarn.textContent = "+" + earnPts.toLocaleString() + " pts once paid";
       if (cSub) {
         cSub.textContent = nextTier
-          ? `After this order: ${(pts + earnPts).toLocaleString()} pts (${Math.max(0, nextTier.minPts - (pts + earnPts)).toLocaleString()} pts away from ${nextTier.label})`
+          ? `Points are credited once payment is verified (${Math.max(0, nextTier.minPts - (pts + earnPts)).toLocaleString()} pts from ${nextTier.label} after this order)`
           : "You've unlocked our highest $40 OFF reward!";
       }
       if (cWrap) {
@@ -1128,24 +1216,19 @@ renderCart();
       };
     }
 
-    document.addEventListener("click", function(e) {
-      const btn = e.target.closest("button");
-      if (!btn) return;
-      if (/submit|place order|complete order|checkout/i.test(btn.textContent)) {
-        const totals = (typeof calcTotals === "function") ? calcTotals() : { discountedSub: 0 };
-        const earned = Math.floor(totals.discountedSub || 0);
-        if (earned > 0 && Array.isArray(cart) && cart.length > 0) {
-          const usedTier = TIERS.find(t => typeof activeDiscountCode !== "undefined" && activeDiscountCode === t.code);
-          const spentPts = usedTier ? usedTier.minPts : 0;
-          setPts(Math.max(0, getPts() - spentPts) + earned);
-          if (usedTier) activeDiscountCode = "";
-        }
-      }
-      setTimeout(syncRewardsUI, 50);
-    });
+    const custEmailEl = document.getElementById("cust-email");
+    if (custEmailEl) {
+      custEmailEl.addEventListener("change", function() { syncRewardsByEmail(this.value); });
+    }
 
-    window.addEventListener("DOMContentLoaded", syncRewardsUI);
-    setTimeout(syncRewardsUI, 200);
+    window.addEventListener("DOMContentLoaded", function() {
+      syncRewardsUI();
+      syncRewardsByEmail();
+    });
+        setTimeout(function() {
+      syncRewardsUI();
+      syncRewardsByEmail();
+    }, 250);
   })();
   </script>
 
