@@ -609,12 +609,12 @@ function calcTotals() {
   } else if (activeDiscountCode === "FF10") {
     const packsSub = cart.reduce((acc, item) => (!item.isMerch && item.pack !== "Single") ? acc + item.unitPrice * item.qty : acc, 0);
     pctDiscount = +(packsSub * 0.10).toFixed(2);
-   } else if (activeDiscountCode === "VIP10") {
-    pctDiscount = Math.min(nonCaseSub, 10);
-  } else if (activeDiscountCode === "VIP20") {
-    pctDiscount = Math.min(nonCaseSub, 20);
-  } else if (activeDiscountCode === "VIP40") {
-    pctDiscount = Math.min(nonCaseSub, 40);
+   } else if (activeDiscountCode === "VIP25") {
+    pctDiscount = Math.min(nonCaseSub, 25);
+  } else if (activeDiscountCode === "VIP50") {
+    pctDiscount = Math.min(nonCaseSub, 50);
+  } else if (activeDiscountCode === "VIP100") {
+    pctDiscount = Math.min(nonCaseSub, 100);
   }
 
   let caseDiscount = 0;
@@ -1015,16 +1015,16 @@ renderCart();
     </div>
   </div>
 
-    <script>
+   <script>
   (function() {
 const ORDERS_SYNC_URL = "https://script.google.com/macros/s/AKfycbyDWctlXTBKKnGsF8GwhAXMAGhYAG0-AHR1GwkO8n3fHW_FCOR1c5lOdmInz9MTShB4/exec";
     const EMAIL_KEY = "labfx_rewards_email_v3";
     const PTS_KEY = "labfx_rewards_pts_v3";
     const PEND_KEY = "labfx_rewards_pend_v3";
     const TIERS = [
-      { code: "VIP10", name: "Tier 1 Reward", minPts: 500,  off: 10, label: "$10 OFF" },
-      { code: "VIP20", name: "Tier 2 Reward", minPts: 1000, off: 20, label: "$20 OFF" },
-      { code: "VIP40", name: "Tier 3 Reward", minPts: 2000, off: 40, label: "$40 OFF" }
+      { code: "VIP25", name: "Tier 1 Reward", minPts: 500,  off: 25,  label: "$25 OFF" },
+      { code: "VIP50", name: "Tier 2 Reward", minPts: 1000, off: 50,  label: "$50 OFF" },
+      { code: "VIP100", name: "Tier 3 Reward", minPts: 2000, off: 100, label: "$100 OFF" }
     ];
 
     function getPts() { return Math.max(0, Math.floor(Number(localStorage.getItem(PTS_KEY)) || 0)); }
@@ -1053,10 +1053,11 @@ const ORDERS_SYNC_URL = "https://script.google.com/macros/s/AKfycbyDWctlXTBKKnGs
           localStorage.setItem(PTS_KEY, String(Math.max(0, Math.floor(Number(data.pts) || 0))));
           localStorage.setItem(PEND_KEY, String(Math.max(0, Math.floor(Number(data.pendingPts) || 0))));
           syncRewardsUI();
-               }
+        }
       } catch (err) {}
     };
-       window.logOrderToRewardsSheet = async function(orderPayload) {
+
+    window.logOrderToRewardsSheet = async function(orderPayload) {
       const email = String(orderPayload.email || "").trim().toLowerCase();
       if (email) localStorage.setItem(EMAIL_KEY, email);
       const usedTier = TIERS.find(t => t.code === orderPayload.usedCode);
@@ -1082,7 +1083,7 @@ const ORDERS_SYNC_URL = "https://script.google.com/macros/s/AKfycbyDWctlXTBKKnGs
         t: String(Date.now())
       });
 
-            try {
+      try {
         await fetch(ORDERS_SYNC_URL + "?" + params.toString(), { mode: "no-cors" });
         if (usedTier) activeDiscountCode = "";
         setTimeout(() => syncRewardsByEmail(email), 1200);
@@ -1099,7 +1100,7 @@ const ORDERS_SYNC_URL = "https://script.google.com/macros/s/AKfycbyDWctlXTBKKnGs
       bd.classList.toggle("open", show);
     };
 
-    window.applyLoyaltyReward = function(code, label) {
+      window.applyLoyaltyReward = function(code, label) {
       activeDiscountCode = code;
       const couponInp = document.getElementById("coupon-code") || document.querySelector('input[placeholder*="code" i], input[placeholder*="promo" i]');
       if (couponInp) couponInp.value = code;
@@ -1113,6 +1114,7 @@ const ORDERS_SYNC_URL = "https://script.google.com/macros/s/AKfycbyDWctlXTBKKnGs
       syncRewardsUI();
       toggleLoyModal(false);
     };
+
 
     function mountTopPill() {
       if (document.getElementById("loyTopPill")) return;
@@ -1159,7 +1161,7 @@ const ORDERS_SYNC_URL = "https://script.google.com/macros/s/AKfycbyDWctlXTBKKnGs
       container.insertBefore(card, row || couponInp);
     }
 
-    window.syncRewardsUI = function() {
+   window.syncRewardsUI = function() {
       mountTopPill();
       mountCartCard();
 
@@ -1196,7 +1198,7 @@ const ORDERS_SYNC_URL = "https://script.google.com/macros/s/AKfycbyDWctlXTBKKnGs
           mNext.textContent = (nextTier.minPts - pts).toLocaleString() + " more pts to unlock " + nextTier.label;
         } else {
           mFill.style.width = "100%";
-          mNext.textContent = "Top Reward Unlocked! ($40 OFF)";
+          mNext.textContent = "Top Reward Unlocked! ($100 OFF)";
         }
       }
 
@@ -1224,10 +1226,10 @@ const ORDERS_SYNC_URL = "https://script.google.com/macros/s/AKfycbyDWctlXTBKKnGs
       const cWrap = document.getElementById("loyCartBtnWrap");
       if (cBal) cBal.textContent = pts.toLocaleString() + " pts";
       if (cEarn) cEarn.textContent = "+" + earnPts.toLocaleString() + " pts once paid";
-      if (cSub) {
+           if (cSub) {
         cSub.textContent = nextTier
           ? `Points are credited once payment is verified (${Math.max(0, nextTier.minPts - (pts + earnPts)).toLocaleString()} pts from ${nextTier.label} after this order)`
-          : "You've unlocked our highest $40 OFF reward!";
+          : "You've unlocked our highest $100 OFF reward!";
       }
       if (cWrap) {
         if (unlocked) {
@@ -1240,6 +1242,7 @@ const ORDERS_SYNC_URL = "https://script.google.com/macros/s/AKfycbyDWctlXTBKKnGs
         }
       }
     };
+
 
     if (typeof window.renderCart === "function") {
       const origRender = window.renderCart;
@@ -1258,11 +1261,12 @@ const ORDERS_SYNC_URL = "https://script.google.com/macros/s/AKfycbyDWctlXTBKKnGs
       syncRewardsUI();
       syncRewardsByEmail();
     });
-        setTimeout(function() {
+    setTimeout(function() {
       syncRewardsUI();
       syncRewardsByEmail();
     }, 250);
   })();
+
   </script>
 
   <div class="loy-modal-bd" id="caseUnlockBd" onclick="if(event.target===this)closeCasePopup()">
