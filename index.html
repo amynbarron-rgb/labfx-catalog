@@ -1274,6 +1274,22 @@ const ORDERS_SYNC_URL = "https://script.google.com/macros/s/AKfycbyDWctlXTBKKnGs
       <button type="button" onclick="closeCasePopup()" style="background:none;border:none;color:#94a3b8;font-size:12px;font-weight:700;margin-top:14px;cursor:pointer;">No thanks, continue without free case</button>
     </div>
   </div>
+ <form name="labfx-orders" data-netlify="true" hidden>
+    <input type="text" name="order_number" />
+    <input type="text" name="customer_name" />
+    <input type="email" name="customer_email" />
+    <input type="text" name="customer_phone" />
+    <input type="text" name="shipping_state" />
+    <input type="text" name="shipping_address" />
+    <input type="text" name="payment_method" />
+    <input type="text" name="coupon_code" />
+    <input type="text" name="subtotal" />
+    <input type="text" name="discount_amount" />
+    <input type="text" name="tax_amount" />
+    <input type="text" name="shipping_cost" />
+    <input type="text" name="order_total" />
+    <textarea name="order_items"></textarea>
+  </form>
 </body>
 </html>
 
