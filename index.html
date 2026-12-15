@@ -1128,7 +1128,14 @@ window.logOrderToRewardsSheet = async function(orderPayload) {
       bd.classList.toggle("open", show);
     };
 
-    window.applyLoyaltyReward = function(code, label) {
+       window.applyLoyaltyReward = function(code, label) {
+      const tier = TIERS.find(t => t.code === code);
+      const merchSpent = (typeof activeMerchReward !== "undefined" && activeMerchReward) ? activeMerchReward.pts : 0;
+      const availForTier = Math.max(0, getPts() - merchSpent);
+      if (tier && availForTier < tier.minPts) {
+        alert("Not enough remaining points for " + label + " (" + tier.minPts + " pts needed). Remove your free merch reward first if you prefer the dollar discount.");
+        return;
+      }
       activeRewardCode = code;
       const msgEl = document.getElementById("coupon-msg");
       if (msgEl) {
@@ -1140,6 +1147,7 @@ window.logOrderToRewardsSheet = async function(orderPayload) {
       syncRewardsUI();
       toggleLoyModal(false);
     };
+
        const MERCH_REWARDS = [
       { code: "REWARD_TINY",     name: "LFX TINY CASE",          pts: 200 },
       { code: "REWARD_TOWEL",    name: "LFX PREP TOWEL",         pts: 200 },
@@ -1235,12 +1243,15 @@ window.logOrderToRewardsSheet = async function(orderPayload) {
       mountTopPill();
       mountCartCard();
 
-      const pts = getPts();
+           const pts = getPts();
+      const merchSpent = (typeof activeMerchReward !== "undefined" && activeMerchReward) ? activeMerchReward.pts : 0;
+      const availForTier = Math.max(0, pts - merchSpent);
       const pend = getPendingPts();
-      const unlocked = getBestUnlockedTier(pts);
-      const nextTier = TIERS.find(t => pts < t.minPts) || null;
+      const unlocked = getBestUnlockedTier(availForTier);
+      const nextTier = TIERS.find(t => availForTier < t.minPts) || null;
       const totals = (typeof calcTotals === "function") ? calcTotals() : { discountedSub: 0 };
       const earnPts = Math.floor(totals.discountedSub || 0);
+
 
       const topPts = document.getElementById("loyTopPts");
       if (topPts) topPts.textContent = pts.toLocaleString() + " pts";
