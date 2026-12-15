@@ -665,7 +665,7 @@ function calcTotals() {
   const stateCode = document.getElementById("cust-state").value;
   const taxRate = (stateCode && STATE_TAX_RATES[stateCode]) ? STATE_TAX_RATES[stateCode].rate : 0;
   const tax = +(discountedSub * taxRate).toFixed(2);
-  const ship = (discountedSub > 0 && discountedSub < FREE_SHIP_THRESHOLD) ? FLAT_SHIP : 0;
+  const ship = (discountedSub > 0 && discountedSub < FREE_SHIP_THRESHOLD) ? FLAT_SHIPPING : 0;
   const total = +(discountedSub + tax + ship).toFixed(2);
   return { sub, discount, discountedSub, stateCode, taxRate, tax, ship, total };
 }
