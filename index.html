@@ -392,8 +392,9 @@ let payMethod = "Venmo";
 let activeDiscountCode = "";
 let activeRewardCode = "";
 let activeCaseCode = "";
+let activeMerchReward = null;
 function getActiveCodesLabel() {
-  return [activeDiscountCode, activeRewardCode, activeCaseCode].filter(Boolean).join(" + ");
+  return [activeDiscountCode, activeRewardCode, activeCaseCode, activeMerchReward ? activeMerchReward.code : ""].filter(Boolean).join(" + ");
 }
 
 
@@ -554,13 +555,31 @@ function applyCoupon() {
   const input = document.getElementById("coupon-input").value.trim().toUpperCase();
   const msgEl = document.getElementById("coupon-msg");
 
-  if (input === "FF20" || input === "LFX10") {
-    activeDiscountCode = input;
+    if (input === "FF20") {
+    const hasSingles = cart.some(item => !item.isMerch && item.pack === "Single" && item.qty > 0);
+    if (!hasSingles) {
+      msgEl.style.display = "block";
+      msgEl.style.color = "#c62828";
+      msgEl.textContent = "FF20 is not valid for cases/packs (only applies to Single research vials).";
+      return;
+    }
+    activeDiscountCode = "FF20";
     msgEl.style.display = "block";
     msgEl.style.color = "#00838f";
-    msgEl.textContent = input === "FF20"
-      ? "✓ FF20 applied: 20% off Single research vials!"
-      : "✓ LFX10 applied: 10% off 3, 6 & 10 Packs!";
+    msgEl.textContent = "✓ FF20 applied: 20% off Single research vials!";
+  } else if (input === "LFX10") {
+    const hasPacks = cart.some(item => !item.isMerch && item.pack !== "Single" && item.qty > 0);
+    if (!hasPacks) {
+      msgEl.style.display = "block";
+      msgEl.style.color = "#c62828";
+      msgEl.textContent = "LFX10 is not valid for single vials (only applies to 3, 6 & 10 Packs).";
+      return;
+    }
+    activeDiscountCode = "LFX10";
+    msgEl.style.display = "block";
+    msgEl.style.color = "#00838f";
+    msgEl.textContent = "✓ LFX10 applied: 10% off 3, 6 & 10 Packs!";
+
   } else if (FREE_CASE_PROMOS[input]) {
     const promo = FREE_CASE_PROMOS[input];
     if (activeCaseCode && activeCaseCode !== input && FREE_CASE_PROMOS[activeCaseCode]) {
@@ -802,8 +821,10 @@ async function submitOrder() {
         total: t.total,
         pointsEarned: Math.floor(t.discountedSub || 0),
         usedCode: activeRewardCode,
+        merchPts: activeMerchReward ? activeMerchReward.pts : 0,
         items: itemsList
       });
+
     }
     const hdrs = {};
     hdrs["Content-Type"] = "application/x-www-form-urlencoded";
@@ -896,7 +917,6 @@ async function submitOrder() {
   }
 }
 
-
 function copyOrder() {
   if (!cart.length) return alert("Your order is empty.");
   const orderNum = Math.floor(1000 + Math.random() * 9000);
@@ -988,14 +1008,14 @@ renderCategories();
 renderCatalog();
 renderCart();
 </script>
-   <!-- LABFX VIP Rewards Modal -->
+  <!-- LABFX VIP Rewards Modal -->
   <div class="loy-modal-bd" id="loyModalBd" onclick="if(event.target===this)toggleLoyModal(false)">
     <div class="loy-modal">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
         <span style="color:#24d8d8;font-weight:900;font-size:16px;letter-spacing:0.5px;">⭐ LABFX REWARDS</span>
         <button type="button" onclick="toggleLoyModal(false)" style="background:none;border:none;color:#94a3b8;font-size:18px;cursor:pointer;">✕</button>
       </div>
-      <div style="font-size:12.5px;color:#94a3b8;margin-bottom:12px;">Earn <strong style="color:#fff;">1 point per $1 spent</strong>. Redeem points for instant dollar rewards—stackable with free cases!</div>
+      <div style="font-size:12.5px;color:#94a3b8;margin-bottom:12px;">Earn <strong style="color:#fff;">5% back (1 point per $1 spent)</strong>. Redeem points for instant dollar rewards or free merch—stackable with promo codes & free cases!</div>
 
       <div style="background:#061d22;border:1px solid #164e63;border-radius:14px;padding:12px;margin-bottom:12px;">
         <div style="display:flex;justify-content:space-between;align-items:baseline;">
@@ -1003,10 +1023,10 @@ renderCart();
           <span style="font-size:12px;font-weight:800;color:#5eead4;" id="loyModalTier">Member</span>
         </div>
         <div class="loy-bar-bg"><div class="loy-bar-fill" id="loyModalFill"></div></div>
-        <div style="font-size:11.5px;color:#94a3b8;" id="loyModalNext">500 pts to unlock $10 OFF</div>
+        <div style="font-size:11.5px;color:#94a3b8;" id="loyModalNext">500 pts to unlock $25 OFF</div>
       </div>
 
-          <div style="background:#061d22;border:1px solid #164e63;border-radius:12px;padding:10px;margin-bottom:12px;">
+      <div style="background:#061d22;border:1px solid #164e63;border-radius:12px;padding:10px;margin-bottom:12px;">
         <div style="font-size:11px;font-weight:800;color:#5eead4;margin-bottom:6px;">📧 SYNC YOUR VERIFIED POINTS BY EMAIL</div>
         <div style="display:flex;gap:6px;">
           <input id="loyEmailInp" type="email" placeholder="Enter your order email" style="flex:1;background:#041518;border:1px solid #164e63;border-radius:8px;padding:8px 10px;color:#fff;font-size:12.5px;outline:none;">
@@ -1059,13 +1079,15 @@ const ORDERS_SYNC_URL = "https://script.google.com/macros/s/AKfycbyDWctlXTBKKnGs
           localStorage.setItem(PEND_KEY, String(Math.max(0, Math.floor(Number(data.pendingPts) || 0))));
           syncRewardsUI();
                }
-      } catch (err) {}
-    };
-          window.logOrderToRewardsSheet = async function(orderPayload) {
+       } catch (err) {}
+};
+
+window.logOrderToRewardsSheet = async function(orderPayload) {
+
       const email = String(orderPayload.email || "").trim().toLowerCase();
       if (email) localStorage.setItem(EMAIL_KEY, email);
       const usedTier = TIERS.find(t => t.code === orderPayload.usedCode);
-      const spentPts = usedTier ? usedTier.minPts : 0;
+      const spentPts = (usedTier ? usedTier.minPts : 0) + (Number(orderPayload.merchPts) || 0);
 
       const params = new URLSearchParams({
         action: "save",
@@ -1090,9 +1112,11 @@ const ORDERS_SYNC_URL = "https://script.google.com/macros/s/AKfycbyDWctlXTBKKnGs
       try {
         await fetch(ORDERS_SYNC_URL + "?" + params.toString(), { mode: "no-cors" });
         if (usedTier) activeRewardCode = "";
+        if (orderPayload.merchPts > 0) activeMerchReward = null;
         setTimeout(() => syncRewardsByEmail(email), 1200);
       } catch (err) {}
     };
+
 
     window.toggleLoyModal = function(show) {
       const bd = document.getElementById("loyModalBd");
@@ -1116,6 +1140,50 @@ const ORDERS_SYNC_URL = "https://script.google.com/macros/s/AKfycbyDWctlXTBKKnGs
       syncRewardsUI();
       toggleLoyModal(false);
     };
+       const MERCH_REWARDS = [
+      { code: "REWARD_TINY",     name: "LFX TINY CASE",          pts: 200 },
+      { code: "REWARD_TOWEL",    name: "LFX PREP TOWEL",         pts: 200 },
+      { code: "REWARD_SHAKER",   name: "LFX SHAKER BOTTLE",      pts: 250 },
+      { code: "REWARD_TRAVELER", name: "LFX TRAVELER CASE",      pts: 500 },
+      { code: "REWARD_WRAPS",    name: "LFX WRIST WRAPS",        pts: 500 },
+      { code: "REWARD_HAT",      name: "LFX TRUCKER HAT",        pts: 500 },
+      { code: "REWARD_ALLIN",    name: "LFX ALL-IN WONDER CASE", pts: 750 },
+      { code: "REWARD_DUFFLE",   name: "LFX DUFFLE BAG",         pts: 1500 },
+      { code: "REWARD_BACKPACK", name: "LFX BACKPACK",           pts: 2000 }
+    ];
+
+    function getRemainingPts() {
+      const tierObj = TIERS.find(t => t.code === (typeof activeRewardCode !== "undefined" ? activeRewardCode : ""));
+      const tierSpent = tierObj ? tierObj.minPts : 0;
+      const merchSpent = (typeof activeMerchReward !== "undefined" && activeMerchReward) ? activeMerchReward.pts : 0;
+      return Math.max(0, getPts() - tierSpent - merchSpent);
+    }
+
+    window.redeemMerchReward = function(code) {
+      const item = MERCH_REWARDS.find(m => m.code === code);
+      if (!item) return;
+      if (typeof activeMerchReward !== "undefined" && activeMerchReward && typeof cart !== "undefined") {
+        cart = cart.filter(c => c.key !== "REWARD_MERCH_" + activeMerchReward.code);
+      }
+      if (typeof activeMerchReward !== "undefined" && activeMerchReward && activeMerchReward.code === item.code) {
+        activeMerchReward = null;
+        if (typeof renderCart === "function") renderCart();
+        syncRewardsUI();
+        return;
+      }
+      if (getRemainingPts() < item.pts) {
+        alert("Not enough points for " + item.name + " (" + item.pts + " pts needed).");
+        return;
+      }
+      activeMerchReward = item;
+      if (typeof cart !== "undefined") {
+        cart.push({ key: "REWARD_MERCH_" + item.code, name: item.name, pack: "Points Reward (" + item.pts + " pts)", isMerch: true, unitPrice: 0, qty: 1 });
+      }
+      if (typeof renderCart === "function") renderCart();
+      syncRewardsUI();
+      toggleLoyModal(false);
+    };
+
 
     function mountTopPill() {
       if (document.getElementById("loyTopPill")) return;
@@ -1140,7 +1208,7 @@ const ORDERS_SYNC_URL = "https://script.google.com/macros/s/AKfycbyDWctlXTBKKnGs
       }
     }
 
-    function mountCartCard() {
+        function mountCartCard() {
       if (document.getElementById("loyCartCard")) return;
       const couponInp = document.getElementById("coupon-code") || document.querySelector('input[placeholder*="code" i], input[placeholder*="promo" i]');
       if (!couponInp) return;
@@ -1158,6 +1226,7 @@ const ORDERS_SYNC_URL = "https://script.google.com/macros/s/AKfycbyDWctlXTBKKnGs
         </div>
         <div style="font-size:11.5px;color:#94a3b8;margin-top:4px;" id="loyCartSub"></div>
         <div id="loyCartBtnWrap"></div>
+        <div id="loyCartMerchWrap" style="margin-top:8px;"></div>
       `;
       container.insertBefore(card, row || couponInp);
     }
@@ -1242,6 +1311,22 @@ const ORDERS_SYNC_URL = "https://script.google.com/macros/s/AKfycbyDWctlXTBKKnGs
           cWrap.innerHTML = "";
         }
       }
+           if (typeof activeMerchReward !== "undefined" && activeMerchReward && typeof cart !== "undefined" && !cart.some(c => c.key === "REWARD_MERCH_" + activeMerchReward.code)) {
+        activeMerchReward = null;
+      }
+      const remPts = getRemainingPts();
+      const cMerchWrap = document.getElementById("loyCartMerchWrap");
+      if (cMerchWrap) {
+        const list = MERCH_REWARDS.filter(m => remPts >= m.pts || (activeMerchReward && activeMerchReward.code === m.code));
+        cMerchWrap.innerHTML = list.length
+          ? '<div style="font-size:11px;font-weight:800;color:#94a3b8;margin-bottom:4px;">🎁 Free Merch (' + remPts + ' pts left):</div><div style="display:flex;flex-wrap:wrap;gap:5px;">' +
+            list.map(m => {
+              const sel = activeMerchReward && activeMerchReward.code === m.code;
+              return '<button type="button" onclick="redeemMerchReward(\'' + m.code + '\')" style="padding:5px 8px;border-radius:7px;border:1px solid ' + (sel ? '#16a34a' : '#0d9488') + ';background:' + (sel ? '#16a34a' : 'rgba(13,148,136,0.18)') + ';color:#fff;font-size:11px;font-weight:800;cursor:pointer;">' + (sel ? '✓ ' : '+ ') + m.name.replace('LFX ', '') + ' (' + m.pts + ' pts)</button>';
+            }).join('') + '</div>'
+          : '';
+      }
+
     };
 
     if (typeof window.renderCart === "function") {
