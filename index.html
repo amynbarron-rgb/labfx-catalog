@@ -569,12 +569,10 @@ function renderCatalog() {
       top.appendChild(packRow);
     }
 
-       const actRow = el("div", isMerch ? "action-row single-action" : "action-row");
-    const buyBtn = isOOS
-      ? el("button", "btn-buy oos", "OUT OF STOCK")
-      : (packUnavailable
-          ? el("button", "btn-buy oos", "ONLY " + p.liveStock + " LEFT")
-          : el("button", "btn-buy", isMerch ? "BUY NOW" : "BUY NOW • " + fmt(curPrice)));
+           const actRow = el("div", isMerch ? "action-row single-action" : "action-row");
+    const buyBtn = (isOOS || packUnavailable)
+      ? el("button", "btn-buy oos", isOOS ? "OUT OF STOCK" : "PACK UNAVAILABLE")
+      : el("button", "btn-buy", isMerch ? "BUY NOW" : "BUY NOW • " + fmt(curPrice));
     buyBtn.type = "button";
     buyBtn.id = "buy-" + idx;
     if (packUnavailable) buyBtn.disabled = true;
@@ -628,12 +626,10 @@ function addToCart(idx) {
   if (typeof p.liveStock === "number") {
     const alreadyInCart = getCartSinglesForProduct(p.name, p.dose);
     if (alreadyInCart + addVials > p.liveStock) {
-      const rem = Math.max(0, p.liveStock - alreadyInCart);
-      return alert(rem > 0
-        ? "Only " + rem + " single vial" + (rem === 1 ? "" : "s") + " left in stock for " + p.name + "."
-        : p.name + " is currently out of stock.");
+      return alert("Selected quantity exceeds current availability for " + p.name + ".");
     }
   }
+
 
   const unitPrice = isMerch ? p.price : packPrice(p.price, pk);
   const label = p.dose ? p.name + " (" + p.dose + ")" : p.name;
