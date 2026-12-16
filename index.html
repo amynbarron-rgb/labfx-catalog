@@ -443,6 +443,58 @@ function getCasePromoByName(productName) {
   return null;
 }
 
+const INVENTORY_SHEET_URL = "https://script.google" + ".c" + "om/macros/s/AKfycbz4HD12zQwE_uH57qaINqwxI70RPyAftw-61iWI6cVa21Xek21H_XEepNufhTVW-tny/exec";
+
+function normProductKey(name, dose) {
+  return (String(name || "") + "|" + String(dose || ""))
+    .toUpperCase()
+    .replace(/[^A-Z0-9|]/g, "");
+}
+
+function getPackVialCount(pk) {
+  if (!pk) return 1;
+  if (typeof pk.qty === "number") return pk.qty;
+  const label = String(pk.short || pk.label || pk.name || pk.id || "");
+  if (/10/.test(label)) return 10;
+  if (/6/.test(label)) return 6;
+  if (/3/.test(label)) return 3;
+  return 1;
+}
+
+async function syncLiveCatalogStock() {
+  if (!INVENTORY_SHEET_URL) return;
+  try {
+    const res = await fetch(INVENTORY_SHEET_URL + "?t=" + Date.now());
+    const data = await res.json();
+    if (!data || !data.ok || !Array.isArray(data.items)) return;
+
+    const stockByFullKey = {};
+    const stockByNameOnly = {};
+
+    data.items.forEach(inv => {
+      const stk = Math.max(0, Number(inv.stock) || 0);
+      const fullKey = normProductKey(inv.name, inv.strength);
+      const nameKey = normProductKey(inv.name, "");
+      stockByFullKey[fullKey] = stk;
+      if (stockByNameOnly[nameKey] === undefined) stockByNameOnly[nameKey] = stk;
+    });
+
+    PRODUCTS.forEach(p => {
+      const fullKey = normProductKey(p.name, p.dose);
+      const nameKey = normProductKey(p.name, "");
+      if (stockByFullKey[fullKey] !== undefined) {
+        p.liveStock = stockByFullKey[fullKey];
+        p.outOfStock = (p.liveStock <= 0);
+      } else if (stockByNameOnly[nameKey] !== undefined) {
+        p.liveStock = stockByNameOnly[nameKey];
+        p.outOfStock = (p.liveStock <= 0);
+      }
+    });
+
+    renderCatalog();
+  } catch (e) {}
+}
+
 function renderCatalog() {
   const q = document.getElementById("search-input").value.toLowerCase();
   const grid = document.getElementById("catalog-grid");
@@ -455,9 +507,12 @@ function renderCatalog() {
     count++;
 
     const isMerch = !!p.isMerch;
-    const isOOS = !!p.outOfStock;
+    const hasLiveStock = (typeof p.liveStock === "number");
+    const isOOS = hasLiveStock ? (p.liveStock <= 0) : !!p.outOfStock;
     const pIdx = isMerch ? 0 : (selectedPacks[idx] || 0);
     const curPack = PACKS[pIdx];
+    const curPackVials = isMerch ? 1 : getPackVialCount(curPack);
+    const packUnavailable = isOOS || (hasLiveStock && p.liveStock < curPackVials);
     const curPrice = isMerch ? p.price : packPrice(p.price, curPack);
 
     const card = el("div", "card");
@@ -477,11 +532,18 @@ function renderCatalog() {
     if (!isMerch) {
       const packRow = el("div", "pack-row");
       PACKS.forEach((pk, i) => {
+        const pkVials = getPackVialCount(pk);
+        const pkOut = hasLiveStock && (p.liveStock < pkVials);
         const btn = el("button", "pk-btn" + (i === pIdx ? " active" : ""));
         btn.type = "button";
+        if (pkOut) {
+          btn.disabled = true;
+          btn.style.opacity = "0.4";
+          btn.style.cursor = "not-allowed";
+        }
         btn.onclick = () => { selectedPacks[idx] = i; renderCatalog(); };
         btn.appendChild(el("span", "pk-name", pk.short));
-        btn.appendChild(el("span", "pk-disc", pk.badge || "\u00A0"));
+        btn.appendChild(el("span", "pk-disc", pkOut ? "LOW" : (pk.badge || "\u00A0")));
         btn.appendChild(el("span", "pk-price", fmt(packPrice(p.price, pk))));
         packRow.appendChild(btn);
       });
@@ -507,13 +569,15 @@ function renderCatalog() {
       top.appendChild(packRow);
     }
 
-    const actRow = el("div", isMerch ? "action-row single-action" : "action-row");
+       const actRow = el("div", isMerch ? "action-row single-action" : "action-row");
     const buyBtn = isOOS
-    ? el("button", "btn-buy oos", "OUT OF STOCK")
-    : el("button", "btn-buy", isMerch ? "BUY NOW" : "BUY NOW • " + fmt(curPrice));
+      ? el("button", "btn-buy oos", "OUT OF STOCK")
+      : (packUnavailable
+          ? el("button", "btn-buy oos", "ONLY " + p.liveStock + " LEFT")
+          : el("button", "btn-buy", isMerch ? "BUY NOW" : "BUY NOW • " + fmt(curPrice)));
     buyBtn.type = "button";
     buyBtn.id = "buy-" + idx;
-    if (isOOS) buyBtn.disabled = true;
+    if (packUnavailable) buyBtn.disabled = true;
     else buyBtn.onclick = () => addToCart(idx);
     actRow.appendChild(buyBtn);
 
@@ -542,80 +606,50 @@ function renderCatalog() {
   document.getElementById("prod-count").textContent = count + (count === 1 ? " PRODUCT" : " PRODUCTS");
 }
 
+function getCartSinglesForProduct(prodName, prodDose) {
+  const targetKey = normProductKey(prodName, prodDose);
+  return cart.reduce((sum, item) => {
+    const itemName = String(item.name || "").replace(/\s*\([^)]+\)\s*$/, "").trim();
+    const doseMatch = String(item.name || "").match(/\(([^)]+)\)\s*$/);
+    const itemDose = doseMatch ? doseMatch[1] : "";
+    if (normProductKey(itemName, itemDose) !== targetKey) return sum;
+    const mult = item.pack === "10 Pack" ? 10 : (item.pack === "6 Pack" ? 6 : (item.pack === "3 Pack" ? 3 : 1));
+    return sum + (Number(item.qty) || 0) * mult;
+  }, 0);
+}
+
 function addToCart(idx) {
-const p = PRODUCTS[idx];
-if (p.outOfStock) return;
-const isMerch = !!p.isMerch;
-const pk = isMerch ? { id: "Merchandise" } : PACKS[selectedPacks[idx] || 0];
-const unitPrice = isMerch ? p.price : packPrice(p.price, pk);
-const label = p.dose ? p.name + " (" + p.dose + ")" : p.name;
-const key = label + " - " + pk.id;
-const existing = cart.find(item => item.key === key);
-if (existing) existing.qty += 1;
-else cart.push({ key: key, name: label, pack: pk.id, isMerch: isMerch, unitPrice: unitPrice, qty: 1 });
-renderCart();
-const btn = document.getElementById("buy-" + idx);
-if (btn) {
-const orig = btn.textContent;
-btn.textContent = "✓ ADDED";
-setTimeout(() => { btn.textContent = orig; }, 750);
-}
-}
-function applyCoupon() {
-  const input = document.getElementById("coupon-input").value.trim().toUpperCase();
-  const msgEl = document.getElementById("coupon-msg");
+  const p = PRODUCTS[idx];
+  if (p.outOfStock) return;
+  const isMerch = !!p.isMerch;
+  const pk = isMerch ? { id: "Merchandise" } : PACKS[selectedPacks[idx] || 0];
+  const addVials = isMerch ? 1 : getPackVialCount(pk);
 
-  if (input === "FF20") {
-    const hasEligible = cart.some(item => item.qty > 0 && item.unitPrice > 0);
-    if (!hasEligible) {
-      msgEl.style.display = "block";
-      msgEl.style.color = "#c62828";
-      msgEl.textContent = "Add items to your cart first before applying FF20.";
-      return;
+  if (typeof p.liveStock === "number") {
+    const alreadyInCart = getCartSinglesForProduct(p.name, p.dose);
+    if (alreadyInCart + addVials > p.liveStock) {
+      const rem = Math.max(0, p.liveStock - alreadyInCart);
+      return alert(rem > 0
+        ? "Only " + rem + " single vial" + (rem === 1 ? "" : "s") + " left in stock for " + p.name + "."
+        : p.name + " is currently out of stock.");
     }
-    activeDiscountCode = "FF20";
-    msgEl.style.display = "block";
-    msgEl.style.color = "#00838f";
-    msgEl.textContent = "✓ FF20 applied: 20% off Single vials & Merch, 10% off 3, 6 & 10 Packs!";
-
-  } else if (FREE_CASE_PROMOS[input]) {
-    const promo = FREE_CASE_PROMOS[input];
-    if (activeCaseCode && activeCaseCode !== input && FREE_CASE_PROMOS[activeCaseCode]) {
-      const oldCaseName = FREE_CASE_PROMOS[activeCaseCode].name;
-      cart = cart.filter(item => item.name !== oldCaseName);
-    }
-    const subNow = cart.reduce((acc, item) => acc + item.unitPrice * item.qty, 0);
-    const existingCase = cart.find(item => item.name === promo.name);
-    const spendBeforeCase = existingCase ? subNow - promo.price : subNow;
-    if (spendBeforeCase < promo.minSpend) {
-      activeCaseCode = "";
-      msgEl.style.display = "block";
-      msgEl.style.color = "#c62828";
-      msgEl.textContent = "Code " + input + " requires $" + promo.minSpend + "+ in cart (currently " + fmtExact(spendBeforeCase) + ").";
-      renderCart();
-      return;
-    }
-    if (!existingCase) {
-      cart.push({
-        key: promo.name + " - Merchandise",
-        name: promo.name,
-        pack: "Merchandise",
-        isMerch: true,
-        unitPrice: promo.price,
-        qty: 1
-      });
-    }
-    activeCaseCode = input;
-    msgEl.style.display = "block";
-    msgEl.style.color = "#00838f";
-    msgEl.textContent = "✓ " + input + " applied: FREE " + promo.name + " ($" + promo.price + " value)!";
-  } else {
-    msgEl.style.display = "block";
-    msgEl.style.color = "#c62828";
-    msgEl.textContent = "Invalid or expired promo code.";
   }
+
+  const unitPrice = isMerch ? p.price : packPrice(p.price, pk);
+  const label = p.dose ? p.name + " (" + p.dose + ")" : p.name;
+  const key = label + " - " + pk.id;
+  const existing = cart.find(item => item.key === key);
+  if (existing) existing.qty += 1;
+  else cart.push({ key: key, name: label, pack: pk.id, isMerch: isMerch, unitPrice: unitPrice, qty: 1 });
   renderCart();
+  const btn = document.getElementById("buy-" + idx);
+  if (btn) {
+    const orig = btn.textContent;
+    btn.textContent = "✓ ADDED";
+    setTimeout(() => { btn.textContent = orig; }, 750);
+  }
 }
+
 function isLocalPickupSelected() {
   if (!cart.length) return false;
 
@@ -1028,11 +1062,12 @@ function checkCaseUnlockPopup(spend) {
 }
 
 populateStates();
-
 renderCategories();
 renderCatalog();
 renderCart();
+syncLiveCatalogStock();
 </script>
+
   <!-- LABFX VIP Rewards Modal -->
   <div class="loy-modal-bd" id="loyModalBd" onclick="if(event.target===this)toggleLoyModal(false)">
     <div class="loy-modal">
