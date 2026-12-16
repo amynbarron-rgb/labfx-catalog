@@ -330,7 +330,7 @@ const PRODUCTS = [
 { name: "GHK-CU", dose: "100 mg", cat: "Healing & Recovery", price: 40, img: C + "v1796328633/GHK100.png", coa: F + "1npDXE4meWduRnA6LX5rghMBLTuj7QYT7?usp=drive_link" },
 { name: "GLOW", dose: "70 mg", cat: "Healing & Recovery", price: 70, img: C + "v1796328632/Glow.png", coa: F + "1WF_i966XD8O-8PBXg7lgqAeCPfhu2WNs?usp=drive_link" },
 { name: "GLUTATHIONE", dose: "1500 mg", cat: "Healing & Recovery", price: 50, img: C + "v1796328632/Gluta.png", coa: F + "1mIsT-sYyWIB-t43Z0dS0bVSgW2Iyvb_s?usp=drive_link" },
-{ name: "HCG", dose: "10000 IU", cat: "Reproductive", price: 60, img: C + "v1796328633/HCG.png", coa: "" },
+{ name: "HCG", dose: "10000 IU", cat: "Reproductive", price: 80, img: C + "v1796328633/HCG.png", coa: "" },
 { name: "IGF-1 LR3", dose: "1 mg", cat: "GHRH", price: 80, img: C + "v1796328633/IGF1.png", coa: "" },
 { name: "IPAMORELIN", dose: "10 mg", cat: "GHRH", price: 50, img: C + "v1796328633/Ipa10.png", coa: F + "1t4UpctVAdsTsxnsxO6ILrkDgYWLqJhG1?usp=drive_link" },
 { name: "KISSPEPTIN", dose: "10 mg", cat: "Reproductive", price: 50, img: C + "v1796328633/Kisspeptin.png", coa: F + "17bopsZedc3C9P749og5aBuMdycyaJzNm?usp=drive_link" },
@@ -555,30 +555,18 @@ function applyCoupon() {
   const input = document.getElementById("coupon-input").value.trim().toUpperCase();
   const msgEl = document.getElementById("coupon-msg");
 
-    if (input === "FF20") {
-    const hasSingles = cart.some(item => !item.isMerch && item.pack === "Single" && item.qty > 0);
-    if (!hasSingles) {
+  if (input === "FF20") {
+    const hasEligible = cart.some(item => item.qty > 0 && item.unitPrice > 0);
+    if (!hasEligible) {
       msgEl.style.display = "block";
       msgEl.style.color = "#c62828";
-      msgEl.textContent = "FF20 is not valid for cases/packs (only applies to Single research vials).";
+      msgEl.textContent = "Add items to your cart first before applying FF20.";
       return;
     }
     activeDiscountCode = "FF20";
     msgEl.style.display = "block";
     msgEl.style.color = "#00838f";
-    msgEl.textContent = "✓ FF20 applied: 20% off Single research vials!";
-  } else if (input === "LFX10") {
-    const hasPacks = cart.some(item => !item.isMerch && item.pack !== "Single" && item.qty > 0);
-    if (!hasPacks) {
-      msgEl.style.display = "block";
-      msgEl.style.color = "#c62828";
-      msgEl.textContent = "LFX10 is not valid for single vials (only applies to 3, 6 & 10 Packs).";
-      return;
-    }
-    activeDiscountCode = "LFX10";
-    msgEl.style.display = "block";
-    msgEl.style.color = "#00838f";
-    msgEl.textContent = "✓ LFX10 applied: 10% off 3, 6 & 10 Packs!";
+    msgEl.textContent = "✓ FF20 applied: 20% off Single vials & Merch, 10% off 3, 6 & 10 Packs!";
 
   } else if (FREE_CASE_PROMOS[input]) {
     const promo = FREE_CASE_PROMOS[input];
@@ -624,13 +612,13 @@ function calcTotals() {
   const casePromo = (activeCaseCode && FREE_CASE_PROMOS[activeCaseCode]) ? FREE_CASE_PROMOS[activeCaseCode] : null;
   const nonCaseSub = cart.reduce((acc, item) => (casePromo && item.name === casePromo.name) ? acc : acc + item.unitPrice * item.qty, 0);
 
-  if (activeDiscountCode === "FF20") {
+   if (activeDiscountCode === "FF20") {
     const singlesSub = cart.reduce((acc, item) => (!item.isMerch && item.pack === "Single") ? acc + item.unitPrice * item.qty : acc, 0);
-    pctDiscount = +(singlesSub * 0.20).toFixed(2);
-  } else if (activeDiscountCode === "LFX10") {
+    const merchSub = cart.reduce((acc, item) => (item.isMerch && !(casePromo && item.name === casePromo.name)) ? acc + item.unitPrice * item.qty : acc, 0);
     const packsSub = cart.reduce((acc, item) => (!item.isMerch && item.pack !== "Single") ? acc + item.unitPrice * item.qty : acc, 0);
-    pctDiscount = +(packsSub * 0.10).toFixed(2);
+    pctDiscount = +((singlesSub + merchSub) * 0.20 + packsSub * 0.10).toFixed(2);
   }
+
 
   let rewardDiscount = 0;
   const afterCouponSub = Math.max(0, +(nonCaseSub - pctDiscount).toFixed(2));
