@@ -240,12 +240,23 @@
       <option value="">Select Shipping State (For Tax) *</option>
     </select>
     <input id="cust-addr" class="field" type="text" placeholder="Street Address (e.g. 123 Main St, Apt 4) *" autocomplete="street-address">
-    <div style="display:grid;grid-template-columns:1.5fr 1fr;gap:8px;">
-      <input id="cust-city" class="field" type="text" placeholder="City *" autocomplete="address-level2">
-      <input id="cust-zip" class="field" type="text" inputmode="numeric" maxlength="5" placeholder="5-Digit ZIP *" autocomplete="postal-code">
+       <div style="display:grid;grid-template-columns:1.5fr 1fr;gap:8px;">
+      <input id="cust-city" class="field" type="text" placeholder="City *" autocomplete="address-level2" oninput="renderCart()">
+      <input id="cust-zip" class="field" type="text" inputmode="numeric" maxlength="5" placeholder="5-Digit ZIP *" autocomplete="postal-code" oninput="renderCart()">
+    </div>
+
+    <div id="local-pickup-box" style="display:none;background:#e0f2f5;border:1.5px solid #00838f;border-radius:10px;padding:10px 12px;margin:8px 0;">
+      <label style="display:flex;align-items:center;gap:9px;cursor:pointer;margin:0;font-weight:800;font-size:12.5px;color:#0f172a;">
+        <input id="chk-local-pickup" type="checkbox" onchange="renderCart()" style="width:17px;height:17px;accent-color:#00838f;" />
+        <span>📍 Local San Jose Pickup ($0.00 Shipping — 1 Small Item)</span>
+      </label>
+      <div style="font-size:11px;color:#334155;margin-top:3px;padding-left:26px;">
+        Eligible for single-item orders in San Jose / South Bay. Pickup details sent once confirmed.
+      </div>
     </div>
 
     <div class="pay-lbl">PAYMENT METHOD:</div>
+
 
     <div class="pay-tabs">
       <button id="pay-venmo" class="pay-tab active" type="button" onclick="setPay('Venmo')">Venmo</button>
@@ -606,6 +617,27 @@ function applyCoupon() {
   }
   renderCart();
 }
+ function isLocalPickupSelected() {
+  const totalSingles = cart.reduce((sum, item) => {
+    const mult = item.pack === "10 Pack" ? 10 : (item.pack === "6 Pack" ? 6 : (item.pack === "3 Pack" ? 3 : 1));
+    return sum + (Number(item.qty) || 0) * mult;
+  }, 0);
+
+  const cityVal = (document.getElementById("cust-city")?.value || "").trim().toLowerCase();
+  const zipVal = (document.getElementById("cust-zip")?.value || "").replace(/\D/g, "").slice(0, 5);
+  const southBayZips = ["95008", "95014", "95030", "95032", "95035", "95050", "95051", "95054", "95070", "95085", "95086", "95087"];
+  const isLocalArea = cityVal.includes("san jose") || /^951\d{2}$/.test(zipVal) || southBayZips.includes(zipVal);
+
+  const box = document.getElementById("local-pickup-box");
+  const chk = document.getElementById("chk-local-pickup");
+  if (!box || !chk) return false;
+
+  const eligible = (totalSingles === 1) && isLocalArea;
+  box.style.display = eligible ? "block" : "none";
+  if (!eligible) chk.checked = false;
+  return eligible && chk.checked;
+}
+
 function calcTotals() {
   let sub = cart.reduce((acc, item) => acc + item.unitPrice * item.qty, 0);
   let pctDiscount = 0;
@@ -653,9 +685,10 @@ function calcTotals() {
   const stateCode = document.getElementById("cust-state").value;
   const taxRate = (stateCode && STATE_TAX_RATES[stateCode]) ? STATE_TAX_RATES[stateCode].rate : 0;
   const tax = +(discountedSub * taxRate).toFixed(2);
-  const ship = (discountedSub > 0 && discountedSub < FREE_SHIP_THRESHOLD) ? FLAT_SHIPPING : 0;
+   const localPickup = isLocalPickupSelected();
+  const ship = (discountedSub > 0 && discountedSub < FREE_SHIP_THRESHOLD && !localPickup) ? FLAT_SHIPPING : 0;
   const total = +(discountedSub + tax + ship).toFixed(2);
-  return { sub, discount, discountedSub, stateCode, taxRate, tax, ship, total };
+  return { sub, discount, discountedSub, stateCode, taxRate, tax, ship, total, localPickup };
 }
 function renderCart() {
   calcTotals();
@@ -705,15 +738,21 @@ function renderCart() {
     ? "Tax (" + t.stateCode + " " + +(t.taxRate * 100).toFixed(3) + "%):"
     : "State Tax (Select State):";
   document.getElementById("drawer-tax").textContent = fmtExact(t.tax);
-  document.getElementById("drawer-ship").textContent = t.discountedSub === 0 ? "$0.00" : (t.ship === 0 ? "FREE" : fmtExact(t.ship));
+  document.getElementById("drawer-ship").textContent = t.discountedSub === 0
+    ? "$0.00"
+    : (t.localPickup ? "LOCAL PICKUP ($0.00)" : (t.ship === 0 ? "FREE" : fmtExact(t.ship)));
   document.getElementById("drawer-total").textContent = fmtExact(t.total);
-  document.getElementById("ship-tracker").textContent = t.discountedSub >= FREE_SHIP_THRESHOLD
-    ? "🎉 QUALIFIES FOR FREE SHIPPING!"
-    : "Add " + fmt(FREE_SHIP_THRESHOLD - t.discountedSub) + " more for FREE SHIPPING ($10 flat under $100)";
+  document.getElementById("ship-tracker").textContent = t.localPickup
+    ? "📍 LOCAL SAN JOSE PICKUP SELECTED ($0.00 SHIPPING)"
+    : (t.discountedSub >= FREE_SHIP_THRESHOLD
+        ? "🎉 QUALIFIES FOR FREE SHIPPING!"
+        : "Add " + fmt(FREE_SHIP_THRESHOLD - t.discountedSub) + " more for FREE SHIPPING ($10 flat under $100)");
 }
+
 function toggleDrawer(open) {
   document.getElementById("drawer-overlay").style.display = open ? "block" : "none";
 }
+
 function setPay(method) {
   payMethod = method;
   document.getElementById("pay-venmo").classList.toggle("active", method === "Venmo");
@@ -724,6 +763,7 @@ function setPay(method) {
   else if (method === "PayPal") btn.textContent = "SUBMIT & PAY WITH PAYPAL";
   else btn.textContent = "SUBMIT & REQUEST SQUARE INVOICE";
 }
+
 function buildSummary(orderNum) {
   const NL = String.fromCharCode(10);
   const name = document.getElementById("cust-name").value.trim();
@@ -733,8 +773,9 @@ function buildSummary(orderNum) {
   const street = document.getElementById("cust-addr").value.trim();
   const city = (document.getElementById("cust-city")?.value || "").trim();
   const zip = (document.getElementById("cust-zip")?.value || "").replace(/\D/g, "").slice(0, 5);
-  const fullAddr = [street, city, (state ? state + (zip ? " " + zip : "") : zip)].filter(Boolean).join(", ");
+  const rawAddr = [street, city, (state ? state + (zip ? " " + zip : "") : zip)].filter(Boolean).join(", ");
   const t = calcTotals();
+  const fullAddr = t.localPickup ? "LOCAL PICKUP (San Jose) — " + rawAddr : rawAddr;
   const lines = cart.map(i => "• " + i.qty + "x " + i.name + " [" + i.pack + "] — " + fmtExact(i.unitPrice * i.qty)).join(NL);
   return "LABFX RESEARCH ORDER #" + orderNum +
     NL + "==============================" +
@@ -749,7 +790,7 @@ function buildSummary(orderNum) {
     NL + "Subtotal: " + fmtExact(t.sub) +
     (t.discount > 0 ? NL + "Discount (" + getActiveCodesLabel() + "): -" + fmtExact(t.discount) : "") +
     NL + "Tax (" + (state || "N/A") + "): " + fmtExact(t.tax) +
-    NL + "Shipping: " + (t.ship === 0 ? "FREE (Over $100)" : fmtExact(t.ship)) +
+    NL + "Shipping: " + (t.localPickup ? "LOCAL PICKUP ($0.00)" : (t.ship === 0 ? "FREE (Over $100)" : fmtExact(t.ship))) +
     NL + "TOTAL: " + fmtExact(t.total);
 }
 
@@ -769,9 +810,10 @@ async function submitOrder() {
   if (!state || !street || street.length < 4 || !city || zip.length !== 5) {
     return alert("Please select your Shipping State and enter your complete Street Address, City, and 5-Digit ZIP Code.");
   }
-  const addr = street + ", " + city + ", " + state + " " + zip;
+  const rawAddr = street + ", " + city + ", " + state + " " + zip;
   const orderNum = Math.floor(1000 + Math.random() * 9000);
   const t = calcTotals();
+  const addr = t.localPickup ? "LOCAL PICKUP (San Jose) — " + rawAddr : rawAddr;
   const itemsList = cart.map(i => i.qty + "x " + i.name + " [" + i.pack + "] = " + fmtExact(i.unitPrice * i.qty)).join(" | ");
   const btn = document.getElementById("submit-btn");
   btn.disabled = true;
@@ -790,7 +832,7 @@ async function submitOrder() {
     formData.append("subtotal", fmtExact(t.sub));
     formData.append("discount_amount", t.discount > 0 ? "-" + fmtExact(t.discount) : "$0.00");
     formData.append("tax_amount", fmtExact(t.tax));
-    formData.append("shipping_cost", t.ship === 0 ? "FREE" : fmtExact(t.ship));
+    formData.append("shipping_cost", t.localPickup ? "LOCAL PICKUP ($0.00)" : (t.ship === 0 ? "FREE" : fmtExact(t.ship)));
     formData.append("order_total", fmtExact(t.total));
     formData.append("order_items", itemsList);
     if (typeof logOrderToRewardsSheet === "function") {
@@ -812,7 +854,6 @@ async function submitOrder() {
         merchPts: activeMerchReward ? activeMerchReward.pts : 0,
         items: itemsList
       });
-
     }
     const hdrs = {};
     hdrs["Content-Type"] = "application/x-www-form-urlencoded";
@@ -821,7 +862,6 @@ async function submitOrder() {
       headers: hdrs,
       body: formData.toString()
     });
-
   } catch (err) {}
   btn.disabled = false;
   setPay(payMethod);
@@ -829,7 +869,7 @@ async function submitOrder() {
   const noteParts = ["LABFX Order #" + orderNum];
   if (getActiveCodesLabel()) noteParts.push("Promo: " + getActiveCodesLabel());
   if (t.tax > 0) noteParts.push("Tax: " + fmtExact(t.tax));
-  noteParts.push(t.ship === 0 ? "Free Ship" : "Ship: " + fmtExact(t.ship));
+  noteParts.push(t.localPickup ? "Local Pickup ($0.00)" : (t.ship === 0 ? "Free Ship" : "Ship: " + fmtExact(t.ship)));
   const fullMemo = encodeURIComponent(noteParts.join(" | "));
   let payUrl = "";
   let btnLabel = "DONE";
@@ -840,7 +880,6 @@ async function submitOrder() {
     payUrl = "https://paypal.com" + "/cgi-bin/webscr?cmd=_xclick&business=" + encodeURIComponent(PAYPAL_EMAIL) + "&item_name=" + fullMemo + "&amount=" + amt + "&currency_code=USD&no_shipping=1";
     btnLabel = "CONTINUE TO PAYPAL (" + fmtExact(t.total) + ")";
   }
-
 
   const receiptText = buildSummary(orderNum);
   const itemRows = cart.map(i =>
