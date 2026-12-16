@@ -245,13 +245,13 @@
       <input id="cust-zip" class="field" type="text" inputmode="numeric" maxlength="5" placeholder="5-Digit ZIP *" autocomplete="postal-code" oninput="renderCart()">
     </div>
 
-       <div id="local-pickup-box" style="display:none;background:#e0f2f5;border:1.5px solid #00838f;border-radius:10px;padding:10px 12px;margin:8px 0;">
+         <div id="local-pickup-box" style="display:none;background:#e0f2f5;border:1.5px solid #00838f;border-radius:10px;padding:10px 12px;margin:8px 0;">
       <label style="display:flex;align-items:center;gap:9px;cursor:pointer;margin:0;font-weight:800;font-size:12.5px;color:#0f172a;">
         <input id="chk-local-pickup" type="checkbox" onchange="renderCart()" style="width:17px;height:17px;accent-color:#00838f;" />
-        <span>📍 Local Bay Area Pickup ($0.00 Shipping — 1 Small Item)</span>
+        <span>📍 Local Bay Area Pickup ($0.00 Shipping)</span>
       </label>
       <div style="font-size:11px;color:#334155;margin-top:3px;padding-left:26px;">
-        Eligible for single-item orders in the Greater Bay Area. Pickup details sent once confirmed.
+        Available for local Greater Bay Area orders. Pickup details sent once confirmed.
       </div>
     </div>
 
@@ -617,10 +617,7 @@ function applyCoupon() {
   renderCart();
 }
 function isLocalPickupSelected() {
-  const totalSingles = cart.reduce((sum, item) => {
-    const mult = item.pack === "10 Pack" ? 10 : (item.pack === "6 Pack" ? 6 : (item.pack === "3 Pack" ? 3 : 1));
-    return sum + (Number(item.qty) || 0) * mult;
-  }, 0);
+  if (!cart.length) return false;
 
   const cityVal = (document.getElementById("cust-city")?.value || "").trim().toLowerCase();
   const zipVal = (document.getElementById("cust-zip")?.value || "").replace(/\D/g, "").slice(0, 5);
@@ -634,10 +631,9 @@ function isLocalPickupSelected() {
   const chk = document.getElementById("chk-local-pickup");
   if (!box || !chk) return false;
 
-  const eligible = (totalSingles === 1) && isLocalArea;
-  box.style.display = eligible ? "block" : "none";
-  if (!eligible) chk.checked = false;
-  return eligible && chk.checked;
+  box.style.display = isLocalArea ? "block" : "none";
+  if (!isLocalArea) chk.checked = false;
+  return isLocalArea && chk.checked;
 }
 
 function calcTotals() {
