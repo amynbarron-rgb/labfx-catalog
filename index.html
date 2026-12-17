@@ -327,7 +327,7 @@ const PRODUCTS = [
 { name: "5-AMINO-1MQ", dose: "50 mg", cat: "Metabolic", price: 70, img: C + "v1796328631/5_Amino_50.png", coa: F + "19LWyy2ijGr7umC4T7US0rh_Q08mUnoEU?usp=sharing" },
 { name: "ADAMAX", dose: "10 mg", cat: "Cognitive & Neuro", price: 50, img: C + "v1796328631/Adamax.png", coa: F + "1zJ5u8ywi7MZjSs3AW9wfUaqrUbJg2jyt?usp=drive_link" },
 { name: "AHK-CU", dose: "100 mg", cat: "Healing & Recovery", price: 30, img: C + "v1796328631/AHK.png", coa: F + "1XqqUHm_jvU7dbYKGUBNBfkSqD5XQ_Sc1?usp=drive_link" },
-{ name: "B12 1mg/mL", dose: "10 mg", cat: "Mitochondria", price: 25, img: C + "v1796328632/B12.png", coa: F + "1r32Rb4sWlRfMtaKanzMoTxGnVllQy7qh?usp=drive_link" },
+{ name: "B12 1mg/mL", dose: "10 mL", cat: "Mitochondria", price: 25, img: C + "v1796328632/B12.png", coa: F + "1r32Rb4sWlRfMtaKanzMoTxGnVllQy7qh?usp=drive_link" },
 { name: "BAC WATER 0.9% ALCOHOL ADDED", dose: "10 mL", cat: "Water", price: 10, img: C + "v1796328628/LFXBA.png", coa: "" },
 { name: "BPC + TB (WOLVERINE)", dose: "10/10 mg", cat: "Healing & Recovery", price: 80, img: C + "v1796328632/BPC_TB.png", coa: F + "1VAwT1yt_0LeD-DNcTiDGmauVKX4fCCQj?usp=drive_link" },
 { name: "BPC-157", dose: "10 mg", cat: "Healing & Recovery", price: 40, img: C + "v1796328632/BPC10.png", coa: F + "15hF_iUzxLxH2MVwOzV3jBPzyTlmuWEG4?usp=drive_link" },
@@ -499,7 +499,6 @@ async function syncLiveCatalogStock() {
   } catch (e) {}
 }
 
-
 const MERCH_REWARD_LOOKUP = {
   "LFX TINY CASE":                  { code: "REWARD_TINY",     pts: 200 },
   "LFX PREP TOWEL":                 { code: "REWARD_TOWEL",    pts: 200 },
@@ -603,31 +602,35 @@ function renderCatalog() {
         packRow.appendChild(promoPill);
       }
 
-      if (ptsReward) {
+           if (ptsReward) {
         const isRedeemed = (typeof activeMerchReward !== "undefined" && activeMerchReward && activeMerchReward.code === ptsReward.code);
         const ptsPill = el("button", "pk-promo");
         ptsPill.type = "button";
         ptsPill.style.cssText = isRedeemed
-          ? "cursor:pointer;border:1.5px solid #16a34a;background:#dcfce7;color:#15803d;padding:6px 4px;"
-          : "cursor:pointer;border:1.5px solid #0d9488;background:#e6f7f9;color:#0f766e;padding:6px 4px;";
-        ptsPill.onclick = () => {
-          if (typeof redeemMerchReward === "function") {
-            const wasActive = (typeof activeMerchReward !== "undefined" && activeMerchReward && activeMerchReward.code === ptsReward.code);
-            redeemMerchReward(ptsReward.code);
-            const isNowActive = (typeof activeMerchReward !== "undefined" && activeMerchReward && activeMerchReward.code === ptsReward.code);
-            renderCatalog();
-            if (isNowActive) {
-              alert("⭐ Claimed " + p.name + " (" + ptsReward.pts + " pts) — Added FREE to your order!");
-            } else if (wasActive) {
-              alert("Removed " + p.name + " points reward from your order.");
-            }
+          ? "pointer-events:auto !important;position:relative;z-index:5;cursor:pointer;border:1.5px solid #16a34a;background:#dcfce7;color:#15803d;padding:6px 4px;"
+          : "pointer-events:auto !important;position:relative;z-index:5;cursor:pointer;border:1.5px solid #0d9488;background:#e6f7f9;color:#0f766e;padding:6px 4px;";
+        ptsPill.onclick = function(e) {
+          e.preventDefault();
+          e.stopPropagation();
+          if (typeof window.redeemMerchReward !== "function") {
+            alert("Rewards are still loading — please tap your ⭐ pts pill at the top first.");
+            return;
+          }
+          const wasActive = (typeof activeMerchReward !== "undefined" && activeMerchReward && activeMerchReward.code === ptsReward.code);
+          window.redeemMerchReward(ptsReward.code);
+          const isNowActive = (typeof activeMerchReward !== "undefined" && activeMerchReward && activeMerchReward.code === ptsReward.code);
+          renderCatalog();
+          if (isNowActive) {
+            alert("⭐ Claimed " + p.name + " (" + ptsReward.pts + " pts) — Added FREE to your order!");
+          } else if (wasActive) {
+            alert("Removed " + p.name + " points reward from your order.");
           }
         };
         const rTop = el("span", "pk-promo-top", isRedeemed ? "✓ CLAIMED" : "⭐ REDEEM");
-        rTop.style.cssText = "font-size:9.5px;line-height:1.2;";
+        rTop.style.cssText = "font-size:9.5px;line-height:1.2;pointer-events:none;";
         const rCode = el("span", "pk-promo-code", ptsReward.pts.toLocaleString() + " PTS");
-        rCode.style.cssText = "font-size:10px;line-height:1.2;";
-        ptsPill.appendChild(rTop);
+        rCode.style.cssText = "font-size:10px;line-height:1.2;pointer-events:none;";
+               ptsPill.appendChild(rTop);
         ptsPill.appendChild(rCode);
         packRow.appendChild(ptsPill);
       }
@@ -635,8 +638,7 @@ function renderCatalog() {
       top.appendChild(packRow);
     }
 
-
-           const actRow = el("div", isMerch ? "action-row single-action" : "action-row");
+    const actRow = el("div", isMerch ? "action-row single-action" : "action-row");
     const buyBtn = (isOOS || packUnavailable)
       ? el("button", "btn-buy oos", isOOS ? "OUT OF STOCK" : "PACK UNAVAILABLE")
       : el("button", "btn-buy", isMerch ? "BUY NOW" : "BUY NOW • " + fmt(curPrice));
