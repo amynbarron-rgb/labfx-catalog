@@ -568,11 +568,16 @@ function renderCatalog() {
         packRow.appendChild(btn);
       });
       top.appendChild(packRow);
-    } else {
+       } else {
       const casePromo = getCasePromoByName(p.name);
       const ptsReward = MERCH_REWARD_LOOKUP[p.name] || null;
-      const hasMultiplePills = !!(casePromo || ptsReward);
-      const packRow = el("div", hasMultiplePills ? "pack-row merch-case" : "pack-row merch-single");
+      const colCount = 1 + (casePromo ? 1 : 0) + (ptsReward ? 1 : 0);
+      const packRow = el("div", "pack-row");
+      packRow.style.display = "grid";
+      packRow.style.gridTemplateColumns = colCount === 3
+        ? "0.85fr 1.15fr 1fr"
+        : (colCount === 2 ? "0.9fr 1.1fr" : "1fr");
+      packRow.style.gap = "6px";
 
       const singlePill = el("div", "pk-btn active");
       singlePill.style.cursor = "default";
@@ -583,21 +588,28 @@ function renderCatalog() {
 
       if (casePromo) {
         const promoPill = el("div", "pk-promo");
-        promoPill.appendChild(el("span", "pk-promo-top", "FREE WITH $" + casePromo.minSpend + "+ ORDER"));
+        promoPill.style.padding = "6px 4px";
+        const pTop = el("span", "pk-promo-top", "FREE WITH $" + casePromo.minSpend + "+ ORDER");
+        pTop.style.cssText = "font-size:9.5px;line-height:1.2;";
+        promoPill.appendChild(pTop);
         packRow.appendChild(promoPill);
       }
 
       if (ptsReward) {
         const ptsPill = el("button", "pk-promo");
         ptsPill.type = "button";
-        ptsPill.style.cssText = "cursor:pointer;border:1.5px solid #0d9488;background:#e6f7f9;color:#0f766e;";
+        ptsPill.style.cssText = "cursor:pointer;border:1.5px solid #0d9488;background:#e6f7f9;color:#0f766e;padding:6px 4px;";
         ptsPill.onclick = () => {
           if (typeof redeemMerchReward === "function") {
             redeemMerchReward(ptsReward.code);
           }
         };
-        ptsPill.appendChild(el("span", "pk-promo-top", "⭐ REDEEM WITH POINTS"));
-        ptsPill.appendChild(el("span", "pk-promo-code", ptsReward.pts.toLocaleString() + " PTS"));
+        const rTop = el("span", "pk-promo-top", "⭐ REDEEM");
+        rTop.style.cssText = "font-size:9.5px;line-height:1.2;";
+        const rCode = el("span", "pk-promo-code", ptsReward.pts.toLocaleString() + " PTS");
+        rCode.style.cssText = "font-size:10px;line-height:1.2;";
+        ptsPill.appendChild(rTop);
+        ptsPill.appendChild(rCode);
         packRow.appendChild(ptsPill);
       }
 
