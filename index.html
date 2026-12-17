@@ -568,9 +568,17 @@ function renderCatalog() {
         packRow.appendChild(btn);
       });
       top.appendChild(packRow);
-       } else {
+         } else {
       const casePromo = getCasePromoByName(p.name);
-      const ptsReward = MERCH_REWARD_LOOKUP[p.name] || null;
+      const cleanMerchName = String(p.name || "").trim().toUpperCase();
+      const ptsReward = MERCH_REWARD_LOOKUP[cleanMerchName]
+        || (cleanMerchName.includes("SHAKER") ? { code: "REWARD_SHAKER", pts: 250 } : null)
+        || (cleanMerchName.includes("TOWEL") ? { code: "REWARD_TOWEL", pts: 200 } : null)
+        || (cleanMerchName.includes("WRIST") ? { code: "REWARD_WRAPS", pts: 500 } : null)
+        || (cleanMerchName.includes("HAT") ? { code: "REWARD_HAT", pts: 500 } : null)
+        || (cleanMerchName.includes("DUFFLE") ? { code: "REWARD_DUFFLE", pts: 1500 } : null)
+        || (cleanMerchName.includes("BACKPACK") ? { code: "REWARD_BACKPACK", pts: 2000 } : null);
+
       const colCount = 1 + (casePromo ? 1 : 0) + (ptsReward ? 1 : 0);
       const packRow = el("div", "pack-row");
       packRow.style.display = "grid";
@@ -596,15 +604,26 @@ function renderCatalog() {
       }
 
       if (ptsReward) {
+        const isRedeemed = (typeof activeMerchReward !== "undefined" && activeMerchReward && activeMerchReward.code === ptsReward.code);
         const ptsPill = el("button", "pk-promo");
         ptsPill.type = "button";
-        ptsPill.style.cssText = "cursor:pointer;border:1.5px solid #0d9488;background:#e6f7f9;color:#0f766e;padding:6px 4px;";
+        ptsPill.style.cssText = isRedeemed
+          ? "cursor:pointer;border:1.5px solid #16a34a;background:#dcfce7;color:#15803d;padding:6px 4px;"
+          : "cursor:pointer;border:1.5px solid #0d9488;background:#e6f7f9;color:#0f766e;padding:6px 4px;";
         ptsPill.onclick = () => {
           if (typeof redeemMerchReward === "function") {
+            const wasActive = (typeof activeMerchReward !== "undefined" && activeMerchReward && activeMerchReward.code === ptsReward.code);
             redeemMerchReward(ptsReward.code);
+            const isNowActive = (typeof activeMerchReward !== "undefined" && activeMerchReward && activeMerchReward.code === ptsReward.code);
+            renderCatalog();
+            if (isNowActive) {
+              alert("⭐ Claimed " + p.name + " (" + ptsReward.pts + " pts) — Added FREE to your order!");
+            } else if (wasActive) {
+              alert("Removed " + p.name + " points reward from your order.");
+            }
           }
         };
-        const rTop = el("span", "pk-promo-top", "⭐ REDEEM");
+        const rTop = el("span", "pk-promo-top", isRedeemed ? "✓ CLAIMED" : "⭐ REDEEM");
         rTop.style.cssText = "font-size:9.5px;line-height:1.2;";
         const rCode = el("span", "pk-promo-code", ptsReward.pts.toLocaleString() + " PTS");
         rCode.style.cssText = "font-size:10px;line-height:1.2;";
@@ -615,6 +634,7 @@ function renderCatalog() {
 
       top.appendChild(packRow);
     }
+
 
            const actRow = el("div", isMerch ? "action-row single-action" : "action-row");
     const buyBtn = (isOOS || packUnavailable)
@@ -676,7 +696,6 @@ function addToCart(idx) {
       return alert("Selected quantity exceeds current availability for " + p.name + ".");
     }
   }
-
 
   const unitPrice = isMerch ? p.price : packPrice(p.price, pk);
   const label = p.dose ? p.name + " (" + p.dose + ")" : p.name;
@@ -780,7 +799,6 @@ function calcTotals() {
     const packsSub = cart.reduce((acc, item) => (!item.isMerch && item.pack !== "Single") ? acc + item.unitPrice * item.qty : acc, 0);
     pctDiscount = +((singlesSub + merchSub) * 0.20 + packsSub * 0.10).toFixed(2);
   }
-
 
   let rewardDiscount = 0;
   const afterCouponSub = Math.max(0, +(nonCaseSub - pctDiscount).toFixed(2));
@@ -1286,7 +1304,19 @@ window.logOrderToRewardsSheet = async function(orderPayload) {
       bd.classList.toggle("open", show);
     };
 
-       window.applyLoyaltyReward = function(code, label) {
+          window.applyLoyaltyReward = function(code, label) {
+      if (activeRewardCode === code) {
+        activeRewardCode = "";
+        const msgEl = document.getElementById("coupon-msg");
+        if (msgEl) {
+          msgEl.style.display = "block";
+          msgEl.style.color = "#64748b";
+          msgEl.textContent = "Points dollar reward removed.";
+        }
+        if (typeof renderCart === "function") renderCart();
+        syncRewardsUI();
+        return;
+      }
       const tier = TIERS.find(t => t.code === code);
       const merchSpent = (typeof activeMerchReward !== "undefined" && activeMerchReward) ? activeMerchReward.pts : 0;
       const availForTier = Math.max(0, getPts() - merchSpent);
@@ -1305,51 +1335,6 @@ window.logOrderToRewardsSheet = async function(orderPayload) {
       syncRewardsUI();
       toggleLoyModal(false);
     };
-
-       const MERCH_REWARDS = [
-      { code: "REWARD_TINY",     name: "LFX TINY CASE",          pts: 200 },
-      { code: "REWARD_TOWEL",    name: "LFX PREP TOWEL",         pts: 200 },
-      { code: "REWARD_SHAKER",   name: "LFX SHAKER BOTTLE",      pts: 250 },
-      { code: "REWARD_TRAVELER", name: "LFX TRAVELER CASE",      pts: 500 },
-      { code: "REWARD_WRAPS",    name: "LFX WRIST WRAPS",        pts: 500 },
-      { code: "REWARD_HAT",      name: "LFX TRUCKER HAT",        pts: 500 },
-      { code: "REWARD_ALLIN",    name: "LFX ALL-IN WONDER CASE", pts: 750 },
-      { code: "REWARD_DUFFLE",   name: "LFX DUFFLE BAG",         pts: 1500 },
-      { code: "REWARD_BACKPACK", name: "LFX BACKPACK",           pts: 2000 }
-    ];
-
-    function getRemainingPts() {
-      const tierObj = TIERS.find(t => t.code === (typeof activeRewardCode !== "undefined" ? activeRewardCode : ""));
-      const tierSpent = tierObj ? tierObj.minPts : 0;
-      const merchSpent = (typeof activeMerchReward !== "undefined" && activeMerchReward) ? activeMerchReward.pts : 0;
-      return Math.max(0, getPts() - tierSpent - merchSpent);
-    }
-
-    window.redeemMerchReward = function(code) {
-      const item = MERCH_REWARDS.find(m => m.code === code);
-      if (!item) return;
-      if (typeof activeMerchReward !== "undefined" && activeMerchReward && typeof cart !== "undefined") {
-        cart = cart.filter(c => c.key !== "REWARD_MERCH_" + activeMerchReward.code);
-      }
-      if (typeof activeMerchReward !== "undefined" && activeMerchReward && activeMerchReward.code === item.code) {
-        activeMerchReward = null;
-        if (typeof renderCart === "function") renderCart();
-        syncRewardsUI();
-        return;
-      }
-      if (getRemainingPts() < item.pts) {
-        alert("Not enough points for " + item.name + " (" + item.pts + " pts needed).");
-        return;
-      }
-      activeMerchReward = item;
-      if (typeof cart !== "undefined") {
-        cart.push({ key: "REWARD_MERCH_" + item.code, name: item.name, pack: "Points Reward (" + item.pts + " pts)", isMerch: true, unitPrice: 0, qty: 1 });
-      }
-      if (typeof renderCart === "function") renderCart();
-      syncRewardsUI();
-      toggleLoyModal(false);
-    };
-
 
     function mountTopPill() {
       if (document.getElementById("loyTopPill")) return;
@@ -1452,10 +1437,16 @@ window.logOrderToRewardsSheet = async function(orderPayload) {
         }).join("");
       }
 
+           const unlockedTiers = TIERS.filter(t => availForTier >= t.minPts);
+
       const actEl = document.getElementById("loyModalAction");
       if (actEl) {
-        actEl.innerHTML = unlocked
-          ? `<button type="button" class="loy-apply-btn" onclick="applyLoyaltyReward('${unlocked.code}', '${unlocked.label}')">🔓 Auto-Apply ${unlocked.label} (${unlocked.minPts.toLocaleString()} pts)</button>`
+        actEl.innerHTML = unlockedTiers.length
+          ? '<div style="font-size:11px;font-weight:800;color:#5eead4;margin-bottom:6px;">Choose how many points to redeem:</div><div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+            unlockedTiers.map(t => {
+              const isSel = (typeof activeRewardCode !== "undefined" && activeRewardCode === t.code);
+              return `<button type="button" onclick="applyLoyaltyReward('${t.code}', '${t.label}')" style="flex:1;min-width:95px;padding:9px 8px;border-radius:10px;border:1.5px solid ${isSel ? "#16a34a" : "#24d8d8"};background:${isSel ? "#16a34a" : "rgba(36,216,216,0.15)"};color:#fff;font-size:12px;font-weight:900;cursor:pointer;">${isSel ? "✓ " : ""}${t.label}<br><span style="font-size:10px;font-weight:700;opacity:0.9;">(${t.minPts.toLocaleString()} pts)</span></button>`;
+            }).join("") + '</div>'
           : "";
       }
 
@@ -1470,16 +1461,21 @@ window.logOrderToRewardsSheet = async function(orderPayload) {
           ? `Points are credited once payment is verified (${Math.max(0, nextTier.minPts - (pts + earnPts)).toLocaleString()} pts from ${nextTier.label} after this order)`
           : "You've unlocked our highest $100 OFF reward!";
       }
-      if (cWrap) {
-        if (unlocked) {
-          const alreadyApplied = (typeof activeRewardCode !== "undefined" && activeRewardCode === unlocked.code);
-          cWrap.innerHTML = alreadyApplied
-            ? `<div style="margin-top:6px;font-size:11.5px;font-weight:800;color:#5eead4;">✓ ${unlocked.label} (${unlocked.code}) applied • Stacks with promo codes &amp; free cases!</div>`
-            : `<button type="button" class="loy-apply-btn" onclick="applyLoyaltyReward('${unlocked.code}', '${unlocked.label}')">🔓 Unlocked! Tap to Auto-Apply ${unlocked.label}</button>`;
+           if (cWrap) {
+        if (unlockedTiers.length) {
+          cWrap.innerHTML =
+            '<div style="font-size:11px;font-weight:800;color:#5eead4;margin-top:8px;margin-bottom:5px;">Choose how many points to use (tap again to un-apply):</div>' +
+            '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+            unlockedTiers.map(t => {
+              const isSel = (typeof activeRewardCode !== "undefined" && activeRewardCode === t.code);
+              return `<button type="button" onclick="applyLoyaltyReward('${t.code}', '${t.label}')" style="flex:1;min-width:88px;padding:8px 6px;border-radius:10px;border:1.5px solid ${isSel ? "#16a34a" : "#24d8d8"};background:${isSel ? "#16a34a" : "#24d8d8"};color:${isSel ? "#fff" : "#021316"};font-size:11.5px;font-weight:900;cursor:pointer;">${isSel ? "✓ " : ""}${t.label}<br><span style="font-size:10px;font-weight:800;">${t.minPts.toLocaleString()} pts</span></button>`;
+            }).join("") +
+            '</div>';
         } else {
           cWrap.innerHTML = "";
         }
       }
+
            if (typeof activeMerchReward !== "undefined" && activeMerchReward && typeof cart !== "undefined" && !cart.some(c => c.key === "REWARD_MERCH_" + activeMerchReward.code)) {
         activeMerchReward = null;
       }
