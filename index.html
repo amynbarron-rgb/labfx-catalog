@@ -1630,8 +1630,12 @@ function openProductModal(idx) {
   const img = document.getElementById("pzImg");
   img.src = p.img;
   img.alt = p.name;
-  img.style.maxHeight = p.isMerch ? "280px" : "390px";
-  img.style.transform = p.isMerch ? "none" : "scale(1.18)";
+  if (img.parentElement) {
+    img.parentElement.style.overflow = "hidden";
+    img.parentElement.style.minHeight = "280px";
+  }
+  img.style.maxHeight = p.isMerch ? "280px" : "300px";
+  img.style.transform = p.isMerch ? "none" : "scale(1.65)";
 
   const summary = p.desc || PRODUCT_SUMMARIES[p.name] || (
     p.isMerch
