@@ -1636,7 +1636,8 @@ function openProductModal(idx) {
   }
   img.style.height = p.isMerch ? "auto" : "290px";
   img.style.maxHeight = p.isMerch ? "280px" : "290px";
-  img.style.transform = p.isMerch ? "none" : "scale(2.3)";
+  img.style.transformOrigin = "center 45%";
+  img.style.transform = p.isMerch ? "none" : "scale(1.85)";
 
   const summary = p.desc || PRODUCT_SUMMARIES[p.name] || (
     p.isMerch
