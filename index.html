@@ -500,16 +500,16 @@ async function syncLiveCatalogStock() {
 }
 
 const MERCH_REWARD_LOOKUP = {
-  "LFX TINY CASE":                  { code: "REWARD_TINY",     pts: 200 },
-  "LFX PREP TOWEL":                 { code: "REWARD_TOWEL",    pts: 200 },
-  "LFX SHAKER BOTTLE":              { code: "REWARD_SHAKER",   pts: 250 },
-  "LFX TRAVELER CASE":              { code: "REWARD_TRAVELER", pts: 500 },
-  "LFX WRIST WRAPS":                { code: "REWARD_WRAPS",    pts: 500 },
-  "LFX TRUCKER HAT":                { code: "REWARD_HAT",      pts: 500 },
-  "LFX ALL-IN WONDER CASE":         { code: "REWARD_ALLIN",    pts: 750 },
-  "LFX ALL-IN WONDER SIXTH MAN CASE": { code: "REWARD_ALLIN",  pts: 750 },
+  "LFX TINY CASE":                  { code: "REWARD_TINY",     pts: 300 },
+  "LFX PREP TOWEL":                 { code: "REWARD_TOWEL",    pts: 300 },
+  "LFX SHAKER BOTTLE":              { code: "REWARD_SHAKER",   pts: 300 },
+  "LFX TRAVELER CASE":              { code: "REWARD_TRAVELER", pts: 600 },
+  "LFX WRIST WRAPS":                { code: "REWARD_WRAPS",    pts: 700 },
+  "LFX TRUCKER HAT":                { code: "REWARD_HAT",      pts: 600 },
+  "LFX ALL-IN WONDER CASE":         { code: "REWARD_ALLIN",    pts: 1000 },
+  "LFX ALL-IN WONDER SIXTH MAN CASE": { code: "REWARD_ALLIN",  pts: 1000 },
   "LFX DUFFLE BAG":                 { code: "REWARD_DUFFLE",   pts: 1500 },
-  "LFX BACKPACK":                   { code: "REWARD_BACKPACK", pts: 2000 }
+  "LFX BACKPACK":                   { code: "REWARD_BACKPACK", pts: 2200 }
 };
 
 function renderCatalog() {
@@ -571,12 +571,12 @@ function renderCatalog() {
       const casePromo = getCasePromoByName(p.name);
       const cleanMerchName = String(p.name || "").trim().toUpperCase();
       const ptsReward = MERCH_REWARD_LOOKUP[cleanMerchName]
-        || (cleanMerchName.includes("SHAKER") ? { code: "REWARD_SHAKER", pts: 250 } : null)
-        || (cleanMerchName.includes("TOWEL") ? { code: "REWARD_TOWEL", pts: 200 } : null)
-        || (cleanMerchName.includes("WRIST") ? { code: "REWARD_WRAPS", pts: 500 } : null)
-        || (cleanMerchName.includes("HAT") ? { code: "REWARD_HAT", pts: 500 } : null)
+        || (cleanMerchName.includes("SHAKER") ? { code: "REWARD_SHAKER", pts: 300 } : null)
+        || (cleanMerchName.includes("TOWEL") ? { code: "REWARD_TOWEL", pts: 300 } : null)
+        || (cleanMerchName.includes("WRIST") ? { code: "REWARD_WRAPS", pts: 700 } : null)
+        || (cleanMerchName.includes("HAT") ? { code: "REWARD_HAT", pts: 600 } : null)
         || (cleanMerchName.includes("DUFFLE") ? { code: "REWARD_DUFFLE", pts: 1500 } : null)
-        || (cleanMerchName.includes("BACKPACK") ? { code: "REWARD_BACKPACK", pts: 2000 } : null);
+        || (cleanMerchName.includes("BACKPACK") ? { code: "REWARD_BACKPACK", pts: 2500 } : null);
 
       const colCount = 1 + (casePromo ? 1 : 0) + (ptsReward ? 1 : 0);
       const packRow = el("div", "pack-row");
@@ -1337,17 +1337,17 @@ window.logOrderToRewardsSheet = async function(orderPayload) {
       syncRewardsUI();
       toggleLoyModal(false);
     };
-
     const MERCH_REWARDS = [
-      { code: "REWARD_TINY",     name: "LFX TINY CASE",                  pts: 200 },
-      { code: "REWARD_TOWEL",    name: "LFX PREP TOWEL",                 pts: 200 },
-      { code: "REWARD_SHAKER",   name: "LFX SHAKER BOTTLE",              pts: 250 },
-      { code: "REWARD_TRAVELER", name: "LFX TRAVELER CASE",              pts: 500 },
-      { code: "REWARD_WRAPS",    name: "LFX WRIST WRAPS",                pts: 500 },
-      { code: "REWARD_HAT",      name: "LFX TRUCKER HAT",                pts: 500 },
-      { code: "REWARD_ALLIN",    name: "LFX ALL-IN WONDER CASE",         pts: 750 },
-      { code: "REWARD_DUFFLE",   name: "LFX DUFFLE BAG",                 pts: 1500 },
-      { code: "REWARD_BACKPACK", name: "LFX BACKPACK",                   pts: 2000 }
+      { code: "REWARD_TINY",     name: "LFX TINY CASE",                    pts: 300 },
+      { code: "REWARD_TOWEL",    name: "LFX PREP TOWEL",                   pts: 300 },
+      { code: "REWARD_SHAKER",   name: "LFX SHAKER BOTTLE",                pts: 300 },
+      { code: "REWARD_TRAVELER", name: "LFX TRAVELER CASE",                pts: 600 },
+      { code: "REWARD_WRAPS",    name: "LFX WRIST WRAPS",                  pts: 700 },
+      { code: "REWARD_HAT",      name: "LFX TRUCKER HAT",                  pts: 600 },
+      { code: "REWARD_ALLIN",    name: "LFX ALL-IN WONDER CASE",           pts: 1000 },
+      { code: "REWARD_6THMAN",   name: "LFX ALL-IN WONDER SIXTH MAN CASE", pts: 1000 },
+      { code: "REWARD_DUFFLE",   name: "LFX DUFFLE BAG",                   pts: 1500 },
+      { code: "REWARD_BACKPACK", name: "LFX BACKPACK",                     pts: 2500 }
     ];
 
     function getRemainingPts() {
