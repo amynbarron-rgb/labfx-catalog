@@ -333,7 +333,7 @@ const PRODUCTS = [
 { name: "BPC-157", dose: "10 mg", cat: "Healing & Recovery", price: 40, img: C + "v1796328632/BPC10.png", coa: F + "15hF_iUzxLxH2MVwOzV3jBPzyTlmuWEG4?usp=drive_link" },
 { name: "CAGRILINTIDE", dose: "10 mg", cat: "Metabolic", price: 70, img: C + "v1796842181/LFXT.png", coa: F + "10I6KFJ8quzCPz3GvTEjN6aHQ1TsVJEDO?usp=drive_link" },
 { name: "CARTALAX", dose: "20 mg", cat: "Healing & Recovery", price: 75, outOfStock: true, img: C + "v1796328632/cartalax.png", coa: "" },
-{ name: "CJC + IPA", dose: "5/5 mg", cat: "GHRH", price: 60, img: C + "v1796328632/CJC_IPA.png", coa: F + "1zHKlcLrbsZKq6vO_-_0Y17hQwEAatjsH?usp=drive_link" },
+{ name: "CJC/ no Dac + IPA", dose: "5/5 mg", cat: "GHRH", price: 60, img: C + "v1796328632/CJC_IPA.png", coa: F + "1zHKlcLrbsZKq6vO_-_0Y17hQwEAatjsH?usp=drive_link" },
 { name: "DSIP", dose: "15 mg", cat: "Cognitive & Neuro", price: 50, img: C + "v1796328630/NAD1000_5.png", coa: F + "1sBDk20WAK2pazB65xno3g_EJ3U9VyAnK?usp=drive_link" },
 { name: "EPITHALON", dose: "50 mg", cat: "Healing & Recovery", price: 80, img: C + "v1796328632/Epi.png", coa: F + "1C_YFzeFeTgCx0wn7re54Yj2AAAp5hE8C?usp=drive_link" },
 { name: "GHK-CU", dose: "50 mg", cat: "Healing & Recovery", price: 25, img: C + "v1796328632/GHK50.png", coa: F + "1eobmuoCtwfoaweGjgtUNjj1XPpx87JxZ?usp=drive_link" },
@@ -1630,6 +1630,8 @@ function openProductModal(idx) {
   const img = document.getElementById("pzImg");
   img.src = p.img;
   img.alt = p.name;
+  img.style.maxHeight = p.isMerch ? "280px" : "390px";
+  img.style.transform = p.isMerch ? "none" : "scale(1.18)";
 
   const summary = p.desc || PRODUCT_SUMMARIES[p.name] || (
     p.isMerch
@@ -1647,5 +1649,3 @@ function closeProductModal() {
 </script>
 </body>
 </html>
-
-
