@@ -1338,7 +1338,50 @@ window.logOrderToRewardsSheet = async function(orderPayload) {
       toggleLoyModal(false);
     };
 
-    function mountTopPill() {
+    const MERCH_REWARDS = [
+      { code: "REWARD_TINY",     name: "LFX TINY CASE",                  pts: 200 },
+      { code: "REWARD_TOWEL",    name: "LFX PREP TOWEL",                 pts: 200 },
+      { code: "REWARD_SHAKER",   name: "LFX SHAKER BOTTLE",              pts: 250 },
+      { code: "REWARD_TRAVELER", name: "LFX TRAVELER CASE",              pts: 500 },
+      { code: "REWARD_WRAPS",    name: "LFX WRIST WRAPS",                pts: 500 },
+      { code: "REWARD_HAT",      name: "LFX TRUCKER HAT",                pts: 500 },
+      { code: "REWARD_ALLIN",    name: "LFX ALL-IN WONDER CASE",         pts: 750 },
+      { code: "REWARD_DUFFLE",   name: "LFX DUFFLE BAG",                 pts: 1500 },
+      { code: "REWARD_BACKPACK", name: "LFX BACKPACK",                   pts: 2000 }
+    ];
+
+    function getRemainingPts() {
+      const tierObj = TIERS.find(t => t.code === (typeof activeRewardCode !== "undefined" ? activeRewardCode : ""));
+      const tierSpent = tierObj ? tierObj.minPts : 0;
+      const merchSpent = (typeof activeMerchReward !== "undefined" && activeMerchReward) ? activeMerchReward.pts : 0;
+      return Math.max(0, getPts() - tierSpent - merchSpent);
+    }
+
+    window.redeemMerchReward = function(code) {
+      const item = MERCH_REWARDS.find(m => m.code === code);
+      if (!item) return;
+      if (typeof activeMerchReward !== "undefined" && activeMerchReward && typeof cart !== "undefined") {
+        cart = cart.filter(c => c.key !== "REWARD_MERCH_" + activeMerchReward.code);
+      }
+      if (typeof activeMerchReward !== "undefined" && activeMerchReward && activeMerchReward.code === item.code) {
+        activeMerchReward = null;
+        if (typeof renderCart === "function") renderCart();
+        syncRewardsUI();
+        return;
+      }
+      if (getRemainingPts() < item.pts) {
+        alert("Not enough points for " + item.name + " (" + item.pts + " pts needed).");
+        return;
+      }
+      activeMerchReward = item;
+      if (typeof cart !== "undefined") {
+        cart.push({ key: "REWARD_MERCH_" + item.code, name: item.name, pack: "Points Reward (" + item.pts + " pts)", isMerch: true, unitPrice: 0, qty: 1 });
+      }
+      if (typeof renderCart === "function") renderCart();
+      syncRewardsUI();
+    };
+
+       function mountTopPill() {
       if (document.getElementById("loyTopPill")) return;
       const nodes = Array.from(document.querySelectorAll("div, span, p, header"));
       const target = nodes.find(el => el.children.length === 0 && /56 PRODUCTS/i.test(el.textContent.trim()));
