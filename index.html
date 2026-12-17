@@ -468,32 +468,50 @@ async function syncLiveCatalogStock() {
     const data = await res.json();
     if (!data || !data.ok || !Array.isArray(data.items)) return;
 
-    const stockByFullKey = {};
-    const stockByNameOnly = {};
+    const invByFullKey = {};
+    const invByNameOnly = {};
 
     data.items.forEach(inv => {
-      const stk = Math.max(0, Number(inv.stock) || 0);
+      const entry = {
+        stock: Math.max(0, Number(inv.stock) || 0),
+        retailPrice: Number(inv.retailPrice) || 0
+      };
       const fullKey = normProductKey(inv.name, inv.strength);
       const nameKey = normProductKey(inv.name, "");
-      stockByFullKey[fullKey] = stk;
-      if (stockByNameOnly[nameKey] === undefined) stockByNameOnly[nameKey] = stk;
+      invByFullKey[fullKey] = entry;
+      if (invByNameOnly[nameKey] === undefined) invByNameOnly[nameKey] = entry;
     });
 
     PRODUCTS.forEach(p => {
       const fullKey = normProductKey(p.name, p.dose);
       const nameKey = normProductKey(p.name, "");
-      if (stockByFullKey[fullKey] !== undefined) {
-        p.liveStock = stockByFullKey[fullKey];
+      const match = invByFullKey[fullKey] || invByNameOnly[nameKey];
+      if (match) {
+        p.liveStock = match.stock;
         p.outOfStock = (p.liveStock <= 0);
-      } else if (stockByNameOnly[nameKey] !== undefined) {
-        p.liveStock = stockByNameOnly[nameKey];
-        p.outOfStock = (p.liveStock <= 0);
+        if (match.retailPrice > 0) {
+          p.price = match.retailPrice;
+        }
       }
     });
 
     renderCatalog();
   } catch (e) {}
 }
+
+
+const MERCH_REWARD_LOOKUP = {
+  "LFX TINY CASE":                  { code: "REWARD_TINY",     pts: 200 },
+  "LFX PREP TOWEL":                 { code: "REWARD_TOWEL",    pts: 200 },
+  "LFX SHAKER BOTTLE":              { code: "REWARD_SHAKER",   pts: 250 },
+  "LFX TRAVELER CASE":              { code: "REWARD_TRAVELER", pts: 500 },
+  "LFX WRIST WRAPS":                { code: "REWARD_WRAPS",    pts: 500 },
+  "LFX TRUCKER HAT":                { code: "REWARD_HAT",      pts: 500 },
+  "LFX ALL-IN WONDER CASE":         { code: "REWARD_ALLIN",    pts: 750 },
+  "LFX ALL-IN WONDER SIXTH MAN CASE": { code: "REWARD_ALLIN",  pts: 750 },
+  "LFX DUFFLE BAG":                 { code: "REWARD_DUFFLE",   pts: 1500 },
+  "LFX BACKPACK":                   { code: "REWARD_BACKPACK", pts: 2000 }
+};
 
 function renderCatalog() {
   const q = document.getElementById("search-input").value.toLowerCase();
@@ -521,6 +539,8 @@ function renderCatalog() {
     img.src = p.img;
     img.alt = p.name;
     img.loading = "lazy";
+    img.style.cursor = "zoom-in";
+    img.onclick = () => openProductModal(idx);
     vialCol.appendChild(img);
 
     const infoCol = el("div", "info-col");
@@ -550,7 +570,9 @@ function renderCatalog() {
       top.appendChild(packRow);
     } else {
       const casePromo = getCasePromoByName(p.name);
-      const packRow = el("div", casePromo ? "pack-row merch-case" : "pack-row merch-single");
+      const ptsReward = MERCH_REWARD_LOOKUP[p.name] || null;
+      const hasMultiplePills = !!(casePromo || ptsReward);
+      const packRow = el("div", hasMultiplePills ? "pack-row merch-case" : "pack-row merch-single");
 
       const singlePill = el("div", "pk-btn active");
       singlePill.style.cursor = "default";
@@ -562,8 +584,21 @@ function renderCatalog() {
       if (casePromo) {
         const promoPill = el("div", "pk-promo");
         promoPill.appendChild(el("span", "pk-promo-top", "FREE WITH $" + casePromo.minSpend + "+ ORDER"));
-        promoPill.appendChild(el("span", "pk-promo-code", "USE CODE: " + casePromo.code));
         packRow.appendChild(promoPill);
+      }
+
+      if (ptsReward) {
+        const ptsPill = el("button", "pk-promo");
+        ptsPill.type = "button";
+        ptsPill.style.cssText = "cursor:pointer;border:1.5px solid #0d9488;background:#e6f7f9;color:#0f766e;";
+        ptsPill.onclick = () => {
+          if (typeof redeemMerchReward === "function") {
+            redeemMerchReward(ptsReward.code);
+          }
+        };
+        ptsPill.appendChild(el("span", "pk-promo-top", "⭐ REDEEM WITH POINTS"));
+        ptsPill.appendChild(el("span", "pk-promo-code", ptsReward.pts.toLocaleString() + " PTS"));
+        packRow.appendChild(ptsPill);
       }
 
       top.appendChild(packRow);
@@ -645,6 +680,61 @@ function addToCart(idx) {
     setTimeout(() => { btn.textContent = orig; }, 750);
   }
 }
+function applyCoupon() {
+  const input = document.getElementById("coupon-input").value.trim().toUpperCase();
+  const msgEl = document.getElementById("coupon-msg");
+
+  if (input === "FF20") {
+    const hasEligible = cart.some(item => item.qty > 0 && item.unitPrice > 0);
+    if (!hasEligible) {
+      msgEl.style.display = "block";
+      msgEl.style.color = "#c62828";
+      msgEl.textContent = "Add items to your cart first before applying FF20.";
+      return;
+    }
+    activeDiscountCode = "FF20";
+    msgEl.style.display = "block";
+    msgEl.style.color = "#00838f";
+    msgEl.textContent = "✓ FF20 applied: 20% off Single vials & Merch, 10% off 3, 6 & 10 Packs!";
+
+  } else if (FREE_CASE_PROMOS[input]) {
+    const promo = FREE_CASE_PROMOS[input];
+    if (activeCaseCode && activeCaseCode !== input && FREE_CASE_PROMOS[activeCaseCode]) {
+      const oldCaseName = FREE_CASE_PROMOS[activeCaseCode].name;
+      cart = cart.filter(item => item.name !== oldCaseName);
+    }
+    const subNow = cart.reduce((acc, item) => acc + item.unitPrice * item.qty, 0);
+    const existingCase = cart.find(item => item.name === promo.name);
+    const spendBeforeCase = existingCase ? subNow - promo.price : subNow;
+    if (spendBeforeCase < promo.minSpend) {
+      activeCaseCode = "";
+      msgEl.style.display = "block";
+      msgEl.style.color = "#c62828";
+      msgEl.textContent = "Code " + input + " requires $" + promo.minSpend + "+ in cart (currently " + fmtExact(spendBeforeCase) + ").";
+      renderCart();
+      return;
+    }
+    if (!existingCase) {
+      cart.push({
+        key: promo.name + " - Merchandise",
+        name: promo.name,
+        pack: "Merchandise",
+        isMerch: true,
+        unitPrice: promo.price,
+        qty: 1
+      });
+    }
+    activeCaseCode = input;
+    msgEl.style.display = "block";
+    msgEl.style.color = "#00838f";
+    msgEl.textContent = "✓ " + input + " applied: FREE " + promo.name + " ($" + promo.price + " value)!";
+  } else {
+    msgEl.style.display = "block";
+    msgEl.style.color = "#c62828";
+    msgEl.textContent = "Invalid or expired promo code.";
+  }
+  renderCart();
+}
 
 function isLocalPickupSelected() {
   if (!cart.length) return false;
@@ -710,10 +800,10 @@ function calcTotals() {
 
   const discount = +(pctDiscount + rewardDiscount + caseDiscount).toFixed(2);
   const discountedSub = Math.max(0, +(sub - discount).toFixed(2));
-  const stateCode = document.getElementById("cust-state").value;
-  const taxRate = (stateCode && STATE_TAX_RATES[stateCode]) ? STATE_TAX_RATES[stateCode].rate : 0;
-  const tax = +(discountedSub * taxRate).toFixed(2);
    const localPickup = isLocalPickupSelected();
+  const stateCode = document.getElementById("cust-state").value;
+  const taxRate = (!localPickup && stateCode && STATE_TAX_RATES[stateCode]) ? STATE_TAX_RATES[stateCode].rate : 0;
+  const tax = localPickup ? 0 : +(discountedSub * taxRate).toFixed(2);
   const ship = (discountedSub > 0 && discountedSub < FREE_SHIP_THRESHOLD && !localPickup) ? FLAT_SHIPPING : 0;
   const total = +(discountedSub + tax + ship).toFixed(2);
   return { sub, discount, discountedSub, stateCode, taxRate, tax, ship, total, localPickup };
@@ -1381,18 +1471,9 @@ window.logOrderToRewardsSheet = async function(orderPayload) {
            if (typeof activeMerchReward !== "undefined" && activeMerchReward && typeof cart !== "undefined" && !cart.some(c => c.key === "REWARD_MERCH_" + activeMerchReward.code)) {
         activeMerchReward = null;
       }
-      const remPts = getRemainingPts();
-      const cMerchWrap = document.getElementById("loyCartMerchWrap");
-      if (cMerchWrap) {
-        const list = MERCH_REWARDS.filter(m => remPts >= m.pts || (activeMerchReward && activeMerchReward.code === m.code));
-        cMerchWrap.innerHTML = list.length
-          ? '<div style="font-size:11px;font-weight:800;color:#94a3b8;margin-bottom:4px;">🎁 Free Merch (' + remPts + ' pts left):</div><div style="display:flex;flex-wrap:wrap;gap:5px;">' +
-            list.map(m => {
-              const sel = activeMerchReward && activeMerchReward.code === m.code;
-              return '<button type="button" onclick="redeemMerchReward(\'' + m.code + '\')" style="padding:5px 8px;border-radius:7px;border:1px solid ' + (sel ? '#16a34a' : '#0d9488') + ';background:' + (sel ? '#16a34a' : 'rgba(13,148,136,0.18)') + ';color:#fff;font-size:11px;font-weight:800;cursor:pointer;">' + (sel ? '✓ ' : '+ ') + m.name.replace('LFX ', '') + ' (' + m.pts + ' pts)</button>';
-            }).join('') + '</div>'
-          : '';
-      }
+            const cMerchWrap = document.getElementById("loyCartMerchWrap");
+      if (cMerchWrap) cMerchWrap.innerHTML = "";
+
 
     };
 
@@ -1446,6 +1527,71 @@ window.logOrderToRewardsSheet = async function(orderPayload) {
     <input type="text" name="order_total" />
     <textarea name="order_items"></textarea>
   </form>
+  <!-- Product Enlarged Image & Research Summary Modal -->
+<div id="prodZoomBd" onclick="if(event.target===this)closeProductModal()" style="display:none;position:fixed;inset:0;background:rgba(2,19,22,0.84);z-index:130;align-items:center;justify-content:center;padding:16px;">
+  <div style="width:100%;max-width:420px;background:#041518;border:1.5px solid #164e63;border-radius:18px;overflow:hidden;box-shadow:0 18px 44px rgba(0,0,0,0.6);">
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:#061d22;border-bottom:1px solid #164e63;">
+      <div>
+        <div id="pzTitle" style="color:#ffffff;font-weight:900;font-size:15px;"></div>
+        <div id="pzMeta" style="color:#5eead4;font-size:11.5px;font-weight:700;margin-top:2px;"></div>
+      </div>
+      <button type="button" onclick="closeProductModal()" style="background:none;border:none;color:#94a3b8;font-size:20px;cursor:pointer;line-height:1;">✕</button>
+    </div>
+
+    <div style="background:#ffffff;padding:20px;display:flex;align-items:center;justify-content:center;">
+      <img id="pzImg" src="" alt="" style="max-width:100%;max-height:310px;object-fit:contain;">
+    </div>
+
+    <div style="padding:14px;">
+      <div id="pzDesc" style="color:#cbd5e1;font-size:12.5px;line-height:1.55;margin-bottom:12px;"></div>
+      <button type="button" onclick="closeProductModal()" style="width:100%;background:#24d8d8;color:#021316;border:none;border-radius:10px;padding:10px;font-size:12.5px;font-weight:900;cursor:pointer;">CLOSE</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const PRODUCT_SUMMARIES = {
+  "5-AMINO-1MQ": "Small-molecule NNMT research compound supplied in sealed laboratory packaging for cellular metabolism and in-vitro analytical studies.",
+  "ADAMAX": "Lyophilized synthetic neuropeptide analog supplied in a sterile, sealed glass vial for neurochemical pathway and receptor binding research.",
+  "AHK-CU": "Lyophilized copper-binding tripeptide supplied in a sterile glass vial for extracellular matrix and cellular signaling research.",
+  "B12 1mg/mL": "Sterile cyanocobalamin laboratory solution supplied for enzymatic cofactor and mitochondrial pathway assays.",
+  "BAC WATER 0.9% ALCOHOL ADDED": "Sterile bacteriostatic water containing 0.9% benzyl alcohol as a preservative, intended strictly as a laboratory reconstitution diluent.",
+  "BPC + TB (WOLVERINE)": "Lyophilized dual-peptide research blend combining BPC-157 and TB-500 in a sterile, sealed glass vial for in-vitro cellular migration and tissue-signaling studies.",
+  "BPC-157": "Lyophilized pentadecapeptide supplied in a sterile, sealed glass vial for angiogenesis, nitric oxide pathway, and laboratory reference research.",
+  "CAGRILINTIDE": "Lyophilized long-acting amylin analog supplied in a sterile glass vial for amylin and calcitonin receptor signaling research.",
+  "CARTALAX": "Lyophilized bioregulator tripeptide supplied in a sterile, sealed glass vial for cartilage and extracellular matrix gene-expression research.",
+  "CJC + IPA": "Lyophilized dual-peptide research blend combining CJC-1295 and Ipamorelin in a sterile glass vial for GHRH and ghrelin receptor pathway studies.",
+  "DSIP": "Lyophilized delta-sleep-inducing nonapeptide supplied in a sterile glass vial for neuropeptide and circadian signaling assays.",
+  "LFX-RT 20": "Lyophilized triple-agonist research peptide (GLP-1 / GIP / Glucagon receptor pathway) supplied in a sterile, sealed glass vial for in-vitro metabolic research.",
+  "LFX TINY CASE": "Ultra-compact, hard-shell protective organizer engineered to securely cushion and store individual 3 mL research vials during transport or benchtop storage.",
+  "LFX TRAVELER CASE": "Slim, impact-resistant travel case with custom-fitted foam inserts designed to hold multiple 3 mL vials, diluent vials, and prep supplies securely on the go.",
+  "LFX ALL-IN WONDER CASE": "Complete all-in-one protective hard case featuring custom high-density slots for multiple 3 mL vials, reconstitution diluents, and essential lab accessories.",
+  "LFX ALL-IN WONDER SIXTH MAN CASE": "Expanded-capacity hard-shell organizer with dedicated compartments for multi-vial storage, bacteriostatic diluent, and full reconstitution supplies."
+};
+
+function openProductModal(idx) {
+  const p = PRODUCTS[idx];
+  if (!p) return;
+  document.getElementById("pzTitle").textContent = p.name;
+  document.getElementById("pzMeta").textContent = [p.dose, p.cat].filter(Boolean).join(" • ");
+  const img = document.getElementById("pzImg");
+  img.src = p.img;
+  img.alt = p.name;
+
+  const summary = p.desc || PRODUCT_SUMMARIES[p.name] || (
+    p.isMerch
+      ? "Official LABFX Research accessory & gear designed for organized laboratory storage and everyday utility."
+      : "Lyophilized " + p.name + (p.dose ? " (" + p.dose + ")" : "") + " supplied in a sterile, sealed glass vial (≥99% HPLC purity). Strictly for in-vitro laboratory research use only — not for human or veterinary consumption."
+  );
+  document.getElementById("pzDesc").textContent = summary;
+  document.getElementById("prodZoomBd").style.display = "flex";
+}
+
+function closeProductModal() {
+  const bd = document.getElementById("prodZoomBd");
+  if (bd) bd.style.display = "none";
+}
+</script>
 </body>
 </html>
 
