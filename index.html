@@ -688,7 +688,6 @@ function getCartSinglesForProduct(prodName, prodDose) {
     return sum + (Number(item.qty) || 0) * mult;
   }, 0);
 }
-
 function addToCart(idx) {
   const p = PRODUCTS[idx];
   if (p.outOfStock) return;
@@ -717,22 +716,58 @@ function addToCart(idx) {
     setTimeout(() => { btn.textContent = orig; }, 750);
   }
 }
+
+
+const PROMOS_SYNC_URL = "https://script.google.com/macros/s/AKfycbyDWctlXTBKKnGsF8GwhAXMAGhYAG0-AHR1GwkO8n3fHW_FCOR1c5lOdmInz9MTShB4/exec";
+
+let LIVE_PROMOS = {
+  FF20: { type: "FF20", value: 20, minOrder: 0 }
+};
+
+async function syncLivePromos() {
+  try {
+    const res = await fetch(PROMOS_SYNC_URL + "?action=promos&t=" + Date.now());
+    const data = await res.json();
+    if (data && data.ok && data.promos) {
+      LIVE_PROMOS = data.promos;
+      if (typeof renderCart === "function") renderCart();
+    }
+  } catch (e) {}
+}
+syncLivePromos();
+setInterval(syncLivePromos, 30000);
+
 function applyCoupon() {
   const input = document.getElementById("coupon-input").value.trim().toUpperCase();
   const msgEl = document.getElementById("coupon-msg");
+  const sheetPromo = LIVE_PROMOS[input];
 
-  if (input === "FF20") {
-    const hasEligible = cart.some(item => item.qty > 0 && item.unitPrice > 0);
-    if (!hasEligible) {
+  if (sheetPromo) {
+    const subNow = cart.reduce((acc, item) => acc + item.unitPrice * item.qty, 0);
+    if (subNow <= 0) {
       msgEl.style.display = "block";
       msgEl.style.color = "#c62828";
-      msgEl.textContent = "Add items to your cart first before applying FF20.";
+      msgEl.textContent = "Add items to your cart first before applying " + input + ".";
       return;
     }
-    activeDiscountCode = "FF20";
+    if (sheetPromo.minOrder > 0 && subNow < sheetPromo.minOrder) {
+      msgEl.style.display = "block";
+      msgEl.style.color = "#c62828";
+      msgEl.textContent = "Code " + input + " requires $" + sheetPromo.minOrder + "+ in cart.";
+      return;
+    }
+    activeDiscountCode = input;
     msgEl.style.display = "block";
     msgEl.style.color = "#00838f";
-    msgEl.textContent = "✓ FF20 applied: 20% off Single vials & Merch, 10% off 3, 6 & 10 Packs!";
+    if (sheetPromo.type === "FF20") {
+      msgEl.textContent = "✓ FF20 applied: 20% off Single vials & Merch, 10% off 3, 6 & 10 Packs!";
+    } else if (sheetPromo.type === "PERCENT") {
+      msgEl.textContent = "✓ " + input + " applied: " + sheetPromo.value + "% off your order!";
+    } else if (sheetPromo.type === "FIXED") {
+      msgEl.textContent = "✓ " + input + " applied: $" + sheetPromo.value + " off your order!";
+    } else if (sheetPromo.type === "SHIPPING") {
+      msgEl.textContent = "✓ " + input + " applied: FREE Shipping!";
+    }
 
   } else if (FREE_CASE_PROMOS[input]) {
     const promo = FREE_CASE_PROMOS[input];
@@ -773,6 +808,7 @@ function applyCoupon() {
   renderCart();
 }
 
+
 function isLocalPickupSelected() {
   if (!cart.length) return false;
 
@@ -796,14 +832,26 @@ function isLocalPickupSelected() {
 function calcTotals() {
   let sub = cart.reduce((acc, item) => acc + item.unitPrice * item.qty, 0);
   let pctDiscount = 0;
+  let freeShipByCode = false;
   const casePromo = (activeCaseCode && FREE_CASE_PROMOS[activeCaseCode]) ? FREE_CASE_PROMOS[activeCaseCode] : null;
   const nonCaseSub = cart.reduce((acc, item) => (casePromo && item.name === casePromo.name) ? acc : acc + item.unitPrice * item.qty, 0);
 
-   if (activeDiscountCode === "FF20") {
-    const singlesSub = cart.reduce((acc, item) => (!item.isMerch && item.pack === "Single") ? acc + item.unitPrice * item.qty : acc, 0);
-    const merchSub = cart.reduce((acc, item) => (item.isMerch && !(casePromo && item.name === casePromo.name)) ? acc + item.unitPrice * item.qty : acc, 0);
-    const packsSub = cart.reduce((acc, item) => (!item.isMerch && item.pack !== "Single") ? acc + item.unitPrice * item.qty : acc, 0);
-    pctDiscount = +((singlesSub + merchSub) * 0.20 + packsSub * 0.10).toFixed(2);
+  const activePromoObj = activeDiscountCode ? LIVE_PROMOS[activeDiscountCode] : null;
+  if (activePromoObj && (activePromoObj.minOrder <= 0 || nonCaseSub >= activePromoObj.minOrder)) {
+    if (activePromoObj.type === "FF20") {
+      const singlesSub = cart.reduce((acc, item) => (!item.isMerch && item.pack === "Single") ? acc + item.unitPrice * item.qty : acc, 0);
+      const merchSub = cart.reduce((acc, item) => (item.isMerch && !(casePromo && item.name === casePromo.name)) ? acc + item.unitPrice * item.qty : acc, 0);
+      const packsSub = cart.reduce((acc, item) => (!item.isMerch && item.pack !== "Single") ? acc + item.unitPrice * item.qty : acc, 0);
+      pctDiscount = +((singlesSub + merchSub) * 0.20 + packsSub * 0.10).toFixed(2);
+    } else if (activePromoObj.type === "PERCENT") {
+      pctDiscount = +(nonCaseSub * (activePromoObj.value / 100)).toFixed(2);
+    } else if (activePromoObj.type === "FIXED") {
+      pctDiscount = Math.min(nonCaseSub, +activePromoObj.value.toFixed(2));
+    } else if (activePromoObj.type === "SHIPPING") {
+      freeShipByCode = true;
+    }
+  } else if (activeDiscountCode && !activePromoObj) {
+    activeDiscountCode = "";
   }
 
   let rewardDiscount = 0;
@@ -836,14 +884,15 @@ function calcTotals() {
 
   const discount = +(pctDiscount + rewardDiscount + caseDiscount).toFixed(2);
   const discountedSub = Math.max(0, +(sub - discount).toFixed(2));
-   const localPickup = isLocalPickupSelected();
+  const localPickup = isLocalPickupSelected();
   const stateCode = document.getElementById("cust-state").value;
   const taxRate = (!localPickup && stateCode && STATE_TAX_RATES[stateCode]) ? STATE_TAX_RATES[stateCode].rate : 0;
   const tax = localPickup ? 0 : +(discountedSub * taxRate).toFixed(2);
-  const ship = (discountedSub > 0 && discountedSub < FREE_SHIP_THRESHOLD && !localPickup) ? FLAT_SHIPPING : 0;
+  const ship = (discountedSub > 0 && discountedSub < FREE_SHIP_THRESHOLD && !localPickup && !freeShipByCode) ? FLAT_SHIPPING : 0;
   const total = +(discountedSub + tax + ship).toFixed(2);
   return { sub, discount, discountedSub, stateCode, taxRate, tax, ship, total, localPickup };
 }
+
 function renderCart() {
   calcTotals();
   let qty = 0;
