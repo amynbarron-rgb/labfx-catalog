@@ -1547,16 +1547,21 @@ window.logOrderToRewardsSheet = async function(orderPayload) {
       custEmailEl.addEventListener("change", function() { syncRewardsByEmail(this.value); });
     }
 
-    window.addEventListener("DOMContentLoaded", function() {
+       function runLiveAutoRefresh() {
       syncRewardsUI();
       syncRewardsByEmail();
+      if (typeof syncLiveCatalogStock === "function") syncLiveCatalogStock();
+    }
+
+    window.addEventListener("DOMContentLoaded", runLiveAutoRefresh);
+    setTimeout(runLiveAutoRefresh, 250);
+    document.addEventListener("visibilitychange", function() {
+      if (!document.hidden) runLiveAutoRefresh();
     });
-    setTimeout(function() {
-      syncRewardsUI();
-      syncRewardsByEmail();
-    }, 250);
+    setInterval(runLiveAutoRefresh, 30000);
   })();
   </script>
+
 
 
   <div class="loy-modal-bd" id="caseUnlockBd" onclick="if(event.target===this)closeCasePopup()">
