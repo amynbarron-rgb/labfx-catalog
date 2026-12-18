@@ -474,13 +474,35 @@ async function syncLiveCatalogStock() {
     data.items.forEach(inv => {
       const entry = {
         stock: Math.max(0, Number(inv.stock) || 0),
-        retailPrice: Number(inv.retailPrice) || 0
+        retailPrice: Number(inv.retailPrice) || 0,
+        description: String(inv.description || "").trim()
       };
       const fullKey = normProductKey(inv.name, inv.strength);
       const nameKey = normProductKey(inv.name, "");
       invByFullKey[fullKey] = entry;
       if (invByNameOnly[nameKey] === undefined) invByNameOnly[nameKey] = entry;
     });
+
+    PRODUCTS.forEach(p => {
+      const fullKey = normProductKey(p.name, p.dose);
+      const nameKey = normProductKey(p.name, "");
+      const match = invByFullKey[fullKey] || invByNameOnly[nameKey];
+      if (match) {
+        p.liveStock = match.stock;
+        p.outOfStock = (p.liveStock <= 0);
+        if (match.retailPrice > 0) {
+          p.price = match.retailPrice;
+        }
+        if (match.description) {
+          p.liveDesc = match.description;
+        }
+      }
+    });
+
+    renderCatalog();
+  } catch (e) {}
+}
+
 
     PRODUCTS.forEach(p => {
       const fullKey = normProductKey(p.name, p.dose);
@@ -1639,7 +1661,7 @@ function openProductModal(idx) {
   img.style.transformOrigin = "center 45%";
   img.style.transform = p.isMerch ? "none" : "scale(1.85)";
 
-  const summary = p.desc || PRODUCT_SUMMARIES[p.name] || (
+  const summary = p.liveDesc || p.desc || PRODUCT_SUMMARIES[p.name] || (
     p.isMerch
       ? "Official LABFX Research accessory & gear designed for organized laboratory storage and everyday utility."
       : "Lyophilized " + p.name + (p.dose ? " (" + p.dose + ")" : "") + " supplied in a sterile, sealed glass vial (≥99% HPLC purity). Strictly for in-vitro laboratory research use only — not for human or veterinary consumption."
@@ -1655,3 +1677,4 @@ function closeProductModal() {
 </script>
 </body>
 </html>
+
