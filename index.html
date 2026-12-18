@@ -503,24 +503,6 @@ async function syncLiveCatalogStock() {
   } catch (e) {}
 }
 
-
-    PRODUCTS.forEach(p => {
-      const fullKey = normProductKey(p.name, p.dose);
-      const nameKey = normProductKey(p.name, "");
-      const match = invByFullKey[fullKey] || invByNameOnly[nameKey];
-      if (match) {
-        p.liveStock = match.stock;
-        p.outOfStock = (p.liveStock <= 0);
-        if (match.retailPrice > 0) {
-          p.price = match.retailPrice;
-        }
-      }
-    });
-
-    renderCatalog();
-  } catch (e) {}
-}
-
 const MERCH_REWARD_LOOKUP = {
   "LFX TINY CASE":                  { code: "REWARD_TINY",     pts: 300 },
   "LFX PREP TOWEL":                 { code: "REWARD_TOWEL",    pts: 300 },
