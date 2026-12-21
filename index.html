@@ -404,9 +404,9 @@ let activeRewardCode = "";
 let activeCaseCode = "";
 let activeMerchReward = null;
 function getActiveCodesLabel() {
-  return [activeDiscountCode, activeRewardCode, activeCaseCode, activeMerchReward ? activeMerchReward.code : ""].filter(Boolean).join(" + ");
+  const launchCode = Date.now() < new Date('2027-01-01T08:00:00Z').getTime() ? "LAUNCH20" : "";
+  return [launchCode, activeDiscountCode, activeRewardCode, activeCaseCode, activeMerchReward ? activeMerchReward.code : ""].filter(Boolean).join(" + ");
 }
-
 
 function el(tag, cls, txt) {
 const n = document.createElement(tag);
@@ -717,7 +717,6 @@ function addToCart(idx) {
   }
 }
 
-
 const PROMOS_SYNC_URL = "https://script.google.com/macros/s/AKfycbyDWctlXTBKKnGsF8GwhAXMAGhYAG0-AHR1GwkO8n3fHW_FCOR1c5lOdmInz9MTShB4/exec";
 
 let LIVE_PROMOS = {
@@ -808,7 +807,6 @@ function applyCoupon() {
   renderCart();
 }
 
-
 function isLocalPickupSelected() {
   if (!cart.length) return false;
 
@@ -836,8 +834,16 @@ function calcTotals() {
   const casePromo = (activeCaseCode && FREE_CASE_PROMOS[activeCaseCode]) ? FREE_CASE_PROMOS[activeCaseCode] : null;
   const nonCaseSub = cart.reduce((acc, item) => (casePromo && item.name === casePromo.name) ? acc : acc + item.unitPrice * item.qty, 0);
 
+  // Automatic 20% Launch Discount (valid until Jan 1, 2027 12:00 AM PST = 08:00:00 UTC)
+  const launchActive = Date.now() < new Date('2027-01-01T08:00:00Z').getTime();
+
   const activePromoObj = activeDiscountCode ? LIVE_PROMOS[activeDiscountCode] : null;
-  if (activePromoObj && (activePromoObj.minOrder <= 0 || nonCaseSub >= activePromoObj.minOrder)) {
+  if (launchActive && nonCaseSub > 0) {
+    pctDiscount = +(nonCaseSub * 0.20).toFixed(2);
+    if (activePromoObj && activePromoObj.type === "SHIPPING") {
+      freeShipByCode = true;
+    }
+  } else if (activePromoObj && (activePromoObj.minOrder <= 0 || nonCaseSub >= activePromoObj.minOrder)) {
     if (activePromoObj.type === "FF20") {
       const singlesSub = cart.reduce((acc, item) => (!item.isMerch && item.pack === "Single") ? acc + item.unitPrice * item.qty : acc, 0);
       const merchSub = cart.reduce((acc, item) => (item.isMerch && !(casePromo && item.name === casePromo.name)) ? acc + item.unitPrice * item.qty : acc, 0);
@@ -888,7 +894,7 @@ function calcTotals() {
   const stateCode = document.getElementById("cust-state").value;
   const taxRate = (!localPickup && stateCode && STATE_TAX_RATES[stateCode]) ? STATE_TAX_RATES[stateCode].rate : 0;
   const tax = localPickup ? 0 : +(discountedSub * taxRate).toFixed(2);
-  const ship = (discountedSub > 0 && discountedSub < FREE_SHIP_THRESHOLD && !localPickup && !freeShipByCode) ? FLAT_SHIPPING : 0;
+  const ship = (discountedSub > 0 && discountedSub < FREE_SHIP_THRESHOLD && !localPickup && !freeShipByCode) ? FLAT_SHIP : 0;
   const total = +(discountedSub + tax + ship).toFixed(2);
   return { sub, discount, discountedSub, stateCode, taxRate, tax, ship, total, localPickup };
 }
