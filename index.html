@@ -405,7 +405,7 @@ let activeRewardCode = "";
 let activeCaseCode = "";
 let activeMerchReward = null;
 function getActiveCodesLabel() {
-  const launchCode = Date.now() < new Date('2027-01-01T08:00:00Z').getTime() ? "LAUNCH20" : "";
+  const launchCode = Date.now() < new Date('2027-01-01T08:00:00Z').getTime() ? "LAUNCH15" : "";
   return [launchCode, activeDiscountCode, activeRewardCode, activeCaseCode, activeMerchReward ? activeMerchReward.code : ""].filter(Boolean).join(" + ");
 }
 
@@ -932,15 +932,22 @@ function calcTotals() {
   const casePromo = (activeCaseCode && FREE_CASE_PROMOS[activeCaseCode]) ? FREE_CASE_PROMOS[activeCaseCode] : null;
   const nonCaseSub = cart.reduce((acc, item) => (casePromo && item.name === casePromo.name) ? acc : acc + item.unitPrice * item.qty, 0);
 
-  // Automatic 20% Launch Discount (valid until Jan 1, 2027 12:00 AM PST = 08:00:00 UTC)
+  // Automatic 15% Launch Discount (valid until Jan 1, 2027 12:00 AM PST = 08:00:00 UTC)
   const launchActive = Date.now() < new Date('2027-01-01T08:00:00Z').getTime();
+
+   const launchEligibleSub = cart.reduce((acc, item) => {
+    if (casePromo && item.name === casePromo.name) return acc;
+    if (!item.isMerch && item.pack === "10 Pack") return acc;
+    return acc + item.unitPrice * item.qty;
+  }, 0);
 
   const activePromoObj = activeDiscountCode ? LIVE_PROMOS[activeDiscountCode] : null;
   if (launchActive && nonCaseSub > 0) {
-    pctDiscount = +(nonCaseSub * 0.20).toFixed(2);
+    pctDiscount = +(launchEligibleSub * 0.15).toFixed(2);
     if (activePromoObj && activePromoObj.type === "SHIPPING") {
       freeShipByCode = true;
     }
+
   } else if (activePromoObj && (activePromoObj.minOrder <= 0 || nonCaseSub >= activePromoObj.minOrder)) {
     if (activePromoObj.type === "FF20") {
       const singlesSub = cart.reduce((acc, item) => (!item.isMerch && item.pack === "Single") ? acc + item.unitPrice * item.qty : acc, 0);
@@ -1837,7 +1844,7 @@ function closeProductModal() {
     
     <button onclick="closeLaunchPopup()" aria-label="Close" style="position:absolute; top:10px; right:10px; width:32px; height:32px; border-radius:50%; background:rgba(4,21,24,0.85); border:1px solid rgba(36,216,216,0.5); color:#fff; font-size:18px; cursor:pointer; z-index:2;">&times;</button>
     
-<img src="https://res.cloudinary.com/qpmob9tq/image/upload/v1797820681/LabFX_Catalog_App_Launch__20_Off.png" alt="LABFX Research Catalog App Now Live - 20% Off" style="width:100%; display:block;">
+<img src="https://res.cloudinary.com/qpmob9tq/image/upload/v1797894134/82180E7A-E3B2-47E9-8E0F-B16FEDF719BC.png" alt="LABFX Research Catalog App Now Live - 15% Off (Excludes 10 Packs)" style="width:100%; display:block;">
         
     <div style="padding:14px 20px 18px; background:#041518;">
       <div style="font-size:12px; letter-spacing:1.2px; color:#24d8d8; margin-bottom:10px; text-transform:uppercase; font-weight:600;">
