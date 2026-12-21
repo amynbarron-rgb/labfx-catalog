@@ -498,11 +498,32 @@ async function syncLiveCatalogStock() {
           p.liveDesc = match.description;
         }
       }
+
+      if (Array.isArray(p.colors) && p.colors.length > 0) {
+        let totalColorStock = 0;
+        let foundAnyColor = false;
+        p.colors.forEach(c => {
+          const cKey = normProductKey(`${p.name} (${c.label})`, "");
+          const cMatch = invByNameOnly[cKey];
+          if (cMatch) {
+            foundAnyColor = true;
+            c.liveStock = cMatch.stock;
+            totalColorStock += Math.max(0, cMatch.stock);
+            if (cMatch.retailPrice > 0) p.price = cMatch.retailPrice;
+            if (cMatch.description && !p.liveDesc) p.liveDesc = cMatch.description;
+          }
+        });
+        if (foundAnyColor) {
+          p.liveStock = totalColorStock;
+          p.outOfStock = (totalColorStock <= 0);
+        }
+      }
     });
 
     renderCatalog();
   } catch (e) {}
 }
+
 
 const MERCH_REWARD_LOOKUP = {
   "LFX TINY CASE":                  { code: "REWARD_TINY",     pts: 300 },
@@ -516,7 +537,6 @@ const MERCH_REWARD_LOOKUP = {
   "LFX DUFFLE BAG":                 { code: "REWARD_DUFFLE",   pts: 1500 },
   "LFX BACKPACK":                   { code: "REWARD_BACKPACK", pts: 2500 }
 };
-
 const selectedColors = {};
 const selectedSizes = {};
 
@@ -533,16 +553,23 @@ function renderCatalog() {
 
     const isMerch = !!p.isMerch;
     const hasColors = Array.isArray(p.colors) && p.colors.length > 0;
+    if (hasColors && selectedColors[idx] === undefined) {
+      const firstAvail = p.colors.findIndex(c => typeof c.liveStock !== "number" || c.liveStock > 0);
+      selectedColors[idx] = firstAvail >= 0 ? firstAvail : 0;
+    }
     const cIdx = hasColors ? (selectedColors[idx] || 0) : 0;
     const activeColorObj = hasColors ? p.colors[cIdx] : null;
     const displayImg = activeColorObj ? activeColorObj.img : p.img;
 
-    const hasLiveStock = (typeof p.liveStock === "number");
-    const isOOS = hasLiveStock ? (p.liveStock <= 0) : !!p.outOfStock;
+    const hasColorStock = activeColorObj && (typeof activeColorObj.liveStock === "number");
+    const hasLiveStock = hasColorStock || (typeof p.liveStock === "number");
+    const activeStock = hasColorStock ? activeColorObj.liveStock : p.liveStock;
+    const isOOS = hasLiveStock ? (activeStock <= 0) : !!p.outOfStock;
+
     const pIdx = isMerch ? 0 : (selectedPacks[idx] || 0);
     const curPack = PACKS[pIdx];
     const curPackVials = isMerch ? 1 : getPackVialCount(curPack);
-    const packUnavailable = isOOS || (hasLiveStock && p.liveStock < curPackVials);
+    const packUnavailable = isOOS || (hasLiveStock && activeStock < curPackVials);
     const curPrice = isMerch ? p.price : packPrice(p.price, curPack);
 
     const card = el("div", "card");
@@ -590,15 +617,19 @@ function renderCatalog() {
       packRow.style.gap = "6px";
 
       p.colors.forEach((colObj, ci) => {
+        const colOut = (typeof colObj.liveStock === "number") && (colObj.liveStock <= 0);
         const cBtn = el("button", "pk-btn" + (ci === cIdx ? " active" : ""));
         cBtn.type = "button";
+        if (colOut) {
+          cBtn.style.opacity = "0.45";
+        }
         cBtn.onclick = () => {
           selectedColors[idx] = ci;
           p.img = colObj.img;
           renderCatalog();
         };
         cBtn.appendChild(el("span", "pk-name", colObj.label));
-        cBtn.appendChild(el("span", "pk-disc", "\u00A0"));
+        cBtn.appendChild(el("span", "pk-disc", colOut ? "OUT" : "\u00A0"));
         cBtn.appendChild(el("span", "pk-price", fmt(p.price)));
         packRow.appendChild(cBtn);
       });
