@@ -379,7 +379,7 @@ const PRODUCTS = [
 { name: "LFX TINY CASE", dose: "", cat: "Merchandise", price: 12, isMerch: true, img: C + "e_trim/v1796520520/Photoroom_20261205_172600.png", coa: "" },
 { name: "LFX ALL-IN WONDER CASE", dose: "", cat: "Merchandise", price: 45, isMerch: true, img: C + "e_trim/v1796520519/Photoroom_20261205_172658.png", coa: "" },
 { name: "LFX ALL-IN WONDER SIXTH MAN CASE", dose: "", cat: "Merchandise", price: 45, isMerch: true, img: C + "e_trim/v1797095828/New_case.png", coa: "" },
-{ name: "LFX CLASSIC TEE", dose: "", cat: "Merchandise", price: 24.95, isMerch: true, outOfStock: true, img: C + "v1797880640/Black_t.jpg", colors: [{ label: "Black", img: C + "v1797880640/Black_t.jpg" }, { label: "White", img: C + "v1797880640/White_t.jpg" }], coa: "" }
+{ name: "LFX CLASSIC TEE", dose: "", cat: "Merchandise", price: 24.95, isMerch: true, outOfStock: true, img: C + "v1797880640/Black_t.jpg", colors: [{ label: "Black", img: C + "v1797880640/Black_t.jpg" }, { label: "White", img: C + "v1797880640/White_t.jpg" }], sizes: ["S", "M", "L", "XL", "2XL"], coa: "" }
 ];
 
 const PACKS = [
@@ -518,6 +518,7 @@ const MERCH_REWARD_LOOKUP = {
 };
 
 const selectedColors = {};
+const selectedSizes = {};
 
 function renderCatalog() {
   const q = document.getElementById("search-input").value.toLowerCase();
@@ -603,6 +604,29 @@ function renderCatalog() {
       });
 
       top.appendChild(packRow);
+
+      if (Array.isArray(p.sizes) && p.sizes.length > 0) {
+        const sIdx = selectedSizes[idx] || 0;
+        const sizeRow = el("div", "pack-row");
+        sizeRow.style.display = "grid";
+        sizeRow.style.gridTemplateColumns = `repeat(${p.sizes.length}, 1fr)`;
+        sizeRow.style.gap = "4px";
+        sizeRow.style.marginTop = "6px";
+
+        p.sizes.forEach((sz, si) => {
+          const sBtn = el("button", "pk-btn" + (si === sIdx ? " active" : ""));
+          sBtn.type = "button";
+          sBtn.style.padding = "6px 2px";
+          sBtn.onclick = () => {
+            selectedSizes[idx] = si;
+            renderCatalog();
+          };
+          sBtn.appendChild(el("span", "pk-name", sz));
+          sizeRow.appendChild(sBtn);
+        });
+
+        top.appendChild(sizeRow);
+      }
     } else {
       const casePromo = getCasePromoByName(p.name);
       const cleanMerchName = String(p.name || "").trim().toUpperCase();
@@ -708,7 +732,6 @@ function renderCatalog() {
 
   document.getElementById("prod-count").textContent = count + (count === 1 ? " PRODUCT" : " PRODUCTS");
 }
-
 
 function getCartSinglesForProduct(prodName, prodDose) {
   const targetKey = normProductKey(prodName, prodDose);
