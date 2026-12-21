@@ -688,11 +688,16 @@ function getCartSinglesForProduct(prodName, prodDose) {
     return sum + (Number(item.qty) || 0) * mult;
   }, 0);
 }
+let lastAddTimestamp = 0;
 function addToCart(idx) {
+  const now = Date.now();
+  if (now - lastAddTimestamp < 250) return;
+  lastAddTimestamp = now;
+
   const p = PRODUCTS[idx];
-  if (p.outOfStock) return;
+  if (!p || p.outOfStock) return;
   const isMerch = !!p.isMerch;
-  const pk = isMerch ? { id: "Merchandise" } : PACKS[selectedPacks[idx] || 0];
+  const pk = isMerch ? { id: "Merchandise", mult: 1, disc: 0 } : (PACKS[selectedPacks[idx] || 0] || PACKS[0]);
   const addVials = isMerch ? 1 : getPackVialCount(pk);
 
   if (typeof p.liveStock === "number") {
@@ -708,6 +713,11 @@ function addToCart(idx) {
   const existing = cart.find(item => item.key === key);
   if (existing) existing.qty += 1;
   else cart.push({ key: key, name: label, pack: pk.id, isMerch: isMerch, unitPrice: unitPrice, qty: 1 });
+
+  const totalQty = cart.reduce((sum, item) => sum + item.qty, 0);
+  const pillEl = document.getElementById("pill-count");
+  if (pillEl) pillEl.textContent = String(totalQty);
+
   renderCart();
   const btn = document.getElementById("buy-" + idx);
   if (btn) {
@@ -716,6 +726,7 @@ function addToCart(idx) {
     setTimeout(() => { btn.textContent = orig; }, 750);
   }
 }
+
 
 const PROMOS_SYNC_URL = "https://script.google.com/macros/s/AKfycbyDWctlXTBKKnGsF8GwhAXMAGhYAG0-AHR1GwkO8n3fHW_FCOR1c5lOdmInz9MTShB4/exec";
 
