@@ -902,15 +902,19 @@ function calcTotals() {
   const discount = +(pctDiscount + rewardDiscount + caseDiscount).toFixed(2);
   const discountedSub = Math.max(0, +(sub - discount).toFixed(2));
   const localPickup = isLocalPickupSelected();
-  const stateCode = document.getElementById("cust-state").value;
-  const taxRate = (!localPickup && stateCode && STATE_TAX_RATES[stateCode]) ? STATE_TAX_RATES[stateCode].rate : 0;
+    const stateEl = document.getElementById("cust-state");
+  const stateCode = stateEl ? stateEl.value : "";
+  const taxMap = (typeof STATE_TAX_RATES !== "undefined" && STATE_TAX_RATES) ? STATE_TAX_RATES : {};
+  const taxRate = (!localPickup && stateCode && taxMap[stateCode]) ? taxMap[stateCode].rate : 0;
   const tax = localPickup ? 0 : +(discountedSub * taxRate).toFixed(2);
-  const ship = (discountedSub > 0 && discountedSub < FREE_SHIP_THRESHOLD && !localPickup && !freeShipByCode) ? FLAT_SHIP : 0;
+  const freeShipMin = (typeof FREE_SHIP_THRESHOLD !== "undefined") ? FREE_SHIP_THRESHOLD : 100;
+  const flatShipFee = (typeof FLAT_SHIP !== "undefined") ? FLAT_SHIP : 10;
+  const ship = (discountedSub > 0 && discountedSub < freeShipMin && !localPickup && !freeShipByCode) ? flatShipFee : 0;
   const total = +(discountedSub + tax + ship).toFixed(2);
   return { sub, discount, discountedSub, stateCode, taxRate, tax, ship, total, localPickup };
 }
 
-function renderCart() {
+ function renderCart() {
   let qty = 0;
   const list = document.getElementById("cart-items");
   list.replaceChildren();
@@ -940,7 +944,7 @@ function renderCart() {
     });
   }
 
-  const t = calcTotals();
+    const t = calcTotals();
   document.getElementById("pill-count").textContent = qty;
   document.getElementById("pill-total").textContent = fmtExact(t.total);
   document.getElementById("drawer-sub").textContent = fmtExact(t.sub);
@@ -962,16 +966,19 @@ function renderCart() {
     ? "$0.00"
     : (t.localPickup ? "LOCAL PICKUP ($0.00)" : (t.ship === 0 ? "FREE" : fmtExact(t.ship)));
   document.getElementById("drawer-total").textContent = fmtExact(t.total);
+
+  const shipMin = (typeof FREE_SHIP_THRESHOLD !== "undefined") ? FREE_SHIP_THRESHOLD : 100;
   document.getElementById("ship-tracker").textContent = t.localPickup
     ? "📍 LOCAL SAN JOSE PICKUP SELECTED ($0.00 SHIPPING)"
-    : (t.discountedSub >= FREE_SHIP_THRESHOLD
+    : (t.discountedSub >= shipMin
         ? "🎉 QUALIFIES FOR FREE SHIPPING!"
-        : "Add " + fmt(FREE_SHIP_THRESHOLD - t.discountedSub) + " more for FREE SHIPPING ($10 flat under $100)");
+        : "Add " + fmt(shipMin - t.discountedSub) + " more for FREE SHIPPING ($10 flat under $100)");
 
   try {
     if (typeof checkCaseUnlockPopup === "function") checkCaseUnlockPopup(t.discountedSub);
   } catch (e) {}
 }
+
 
 
 function toggleDrawer(open) {
