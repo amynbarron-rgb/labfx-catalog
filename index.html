@@ -378,7 +378,8 @@ const PRODUCTS = [
 { name: "LFX TRAVELER CASE", dose: "", cat: "Merchandise", price: 30, isMerch: true, img: C + "e_trim/v1796520520/Photoroom_20261205_172633.png", coa: "" },
 { name: "LFX TINY CASE", dose: "", cat: "Merchandise", price: 12, isMerch: true, img: C + "e_trim/v1796520520/Photoroom_20261205_172600.png", coa: "" },
 { name: "LFX ALL-IN WONDER CASE", dose: "", cat: "Merchandise", price: 45, isMerch: true, img: C + "e_trim/v1796520519/Photoroom_20261205_172658.png", coa: "" },
-{ name: "LFX ALL-IN WONDER SIXTH MAN CASE", dose: "", cat: "Merchandise", price: 45, isMerch: true, img: C + "e_trim/v1797095828/New_case.png", coa: "" }
+{ name: "LFX ALL-IN WONDER SIXTH MAN CASE", dose: "", cat: "Merchandise", price: 45, isMerch: true, img: C + "e_trim/v1797095828/New_case.png", coa: "" },
+{ name: "LFX CLASSIC TEE", dose: "", cat: "Merchandise", price: 24.95, isMerch: true, outOfStock: true, img: C + "v1797880640/Black_t.jpg", colors: [{ label: "Black", img: C + "v1797880640/Black_t.jpg" }, { label: "White", img: C + "v1797880640/White_t.jpg" }], coa: "" }
 ];
 
 const PACKS = [
@@ -516,6 +517,8 @@ const MERCH_REWARD_LOOKUP = {
   "LFX BACKPACK":                   { code: "REWARD_BACKPACK", pts: 2500 }
 };
 
+const selectedColors = {};
+
 function renderCatalog() {
   const q = document.getElementById("search-input").value.toLowerCase();
   const grid = document.getElementById("catalog-grid");
@@ -528,6 +531,11 @@ function renderCatalog() {
     count++;
 
     const isMerch = !!p.isMerch;
+    const hasColors = Array.isArray(p.colors) && p.colors.length > 0;
+    const cIdx = hasColors ? (selectedColors[idx] || 0) : 0;
+    const activeColorObj = hasColors ? p.colors[cIdx] : null;
+    const displayImg = activeColorObj ? activeColorObj.img : p.img;
+
     const hasLiveStock = (typeof p.liveStock === "number");
     const isOOS = hasLiveStock ? (p.liveStock <= 0) : !!p.outOfStock;
     const pIdx = isMerch ? 0 : (selectedPacks[idx] || 0);
@@ -539,11 +547,14 @@ function renderCatalog() {
     const card = el("div", "card");
     const vialCol = el("div", isMerch ? "vial-col merch-col" : "vial-col");
     const img = document.createElement("img");
-    img.src = p.img;
-    img.alt = p.name;
+    img.src = displayImg;
+    img.alt = activeColorObj ? (p.name + " - " + activeColorObj.label) : p.name;
     img.loading = "lazy";
     img.style.cursor = "zoom-in";
-    img.onclick = () => openProductModal(idx);
+    img.onclick = () => {
+      if (hasColors) p.img = displayImg;
+      openProductModal(idx);
+    };
     vialCol.appendChild(img);
 
     const infoCol = el("div", "info-col");
@@ -571,7 +582,28 @@ function renderCatalog() {
         packRow.appendChild(btn);
       });
       top.appendChild(packRow);
-         } else {
+    } else if (hasColors) {
+      const packRow = el("div", "pack-row");
+      packRow.style.display = "grid";
+      packRow.style.gridTemplateColumns = `repeat(${p.colors.length}, 1fr)`;
+      packRow.style.gap = "6px";
+
+      p.colors.forEach((colObj, ci) => {
+        const cBtn = el("button", "pk-btn" + (ci === cIdx ? " active" : ""));
+        cBtn.type = "button";
+        cBtn.onclick = () => {
+          selectedColors[idx] = ci;
+          p.img = colObj.img;
+          renderCatalog();
+        };
+        cBtn.appendChild(el("span", "pk-name", colObj.label));
+        cBtn.appendChild(el("span", "pk-disc", "\u00A0"));
+        cBtn.appendChild(el("span", "pk-price", fmt(p.price)));
+        packRow.appendChild(cBtn);
+      });
+
+      top.appendChild(packRow);
+    } else {
       const casePromo = getCasePromoByName(p.name);
       const cleanMerchName = String(p.name || "").trim().toUpperCase();
       const ptsReward = MERCH_REWARD_LOOKUP[cleanMerchName]
@@ -606,7 +638,7 @@ function renderCatalog() {
         packRow.appendChild(promoPill);
       }
 
-           if (ptsReward) {
+      if (ptsReward) {
         const isRedeemed = (typeof activeMerchReward !== "undefined" && activeMerchReward && activeMerchReward.code === ptsReward.code);
         const ptsPill = el("button", "pk-promo");
         ptsPill.type = "button";
@@ -634,7 +666,7 @@ function renderCatalog() {
         rTop.style.cssText = "font-size:9.5px;line-height:1.2;pointer-events:none;";
         const rCode = el("span", "pk-promo-code", ptsReward.pts.toLocaleString() + " PTS");
         rCode.style.cssText = "font-size:10px;line-height:1.2;pointer-events:none;";
-               ptsPill.appendChild(rTop);
+        ptsPill.appendChild(rTop);
         ptsPill.appendChild(rCode);
         packRow.appendChild(ptsPill);
       }
@@ -676,6 +708,7 @@ function renderCatalog() {
 
   document.getElementById("prod-count").textContent = count + (count === 1 ? " PRODUCT" : " PRODUCTS");
 }
+
 
 function getCartSinglesForProduct(prodName, prodDose) {
   const targetKey = normProductKey(prodName, prodDose);
