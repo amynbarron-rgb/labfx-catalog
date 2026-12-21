@@ -900,7 +900,6 @@ function calcTotals() {
 }
 
 function renderCart() {
-  calcTotals();
   let qty = 0;
   const list = document.getElementById("cart-items");
   list.replaceChildren();
@@ -928,13 +927,13 @@ function renderCart() {
       row.appendChild(left); row.appendChild(right);
       list.appendChild(row);
     });
-   }
-  const t = calcTotals();
-  checkCaseUnlockPopup(t.discountedSub);
-  document.getElementById("pill-count").textContent = qty;
+  }
 
+  const t = calcTotals();
+  document.getElementById("pill-count").textContent = qty;
   document.getElementById("pill-total").textContent = fmtExact(t.total);
   document.getElementById("drawer-sub").textContent = fmtExact(t.sub);
+
   const discRow = document.getElementById("discount-row");
   if (t.discount > 0) {
     discRow.style.display = "flex";
@@ -943,6 +942,7 @@ function renderCart() {
   } else {
     discRow.style.display = "none";
   }
+
   document.getElementById("tax-label").textContent = t.stateCode
     ? "Tax (" + t.stateCode + " " + +(t.taxRate * 100).toFixed(3) + "%):"
     : "State Tax (Select State):";
@@ -956,7 +956,12 @@ function renderCart() {
     : (t.discountedSub >= FREE_SHIP_THRESHOLD
         ? "🎉 QUALIFIES FOR FREE SHIPPING!"
         : "Add " + fmt(FREE_SHIP_THRESHOLD - t.discountedSub) + " more for FREE SHIPPING ($10 flat under $100)");
+
+  try {
+    if (typeof checkCaseUnlockPopup === "function") checkCaseUnlockPopup(t.discountedSub);
+  } catch (e) {}
 }
+
 
 function toggleDrawer(open) {
   document.getElementById("drawer-overlay").style.display = open ? "block" : "none";
