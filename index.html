@@ -964,7 +964,6 @@ function calcTotals() {
   } else if (activeDiscountCode && !activePromoObj) {
     activeDiscountCode = "";
   }
-
   let rewardDiscount = 0;
   const afterCouponSub = Math.max(0, +(nonCaseSub - pctDiscount).toFixed(2));
   if (activeRewardCode === "VIP25") rewardDiscount = Math.min(afterCouponSub, 25);
@@ -983,13 +982,13 @@ function calcTotals() {
     } else if (hasCase) {
       cart = cart.filter(item => item.name !== promo.name);
       activeCaseCode = "";
-      sub = cart.reduce((acc, item) => acc + item.unitPrice * item.qty, 0);
       const msgEl = document.getElementById("coupon-msg");
       if (msgEl) {
         msgEl.style.display = "block";
         msgEl.style.color = "#c62828";
         msgEl.textContent = "Minimum $" + promo.minSpend + " spend no longer met — free " + promo.name + " removed.";
       }
+      return calcTotals();
     }
   }
 
@@ -1009,6 +1008,7 @@ function calcTotals() {
 }
 
  function renderCart() {
+  calcTotals();
   let qty = 0;
   const list = document.getElementById("cart-items");
   list.replaceChildren();
