@@ -2012,48 +2012,17 @@ function closeProductModal() {
     }
   });
 </script>
-<!-- Floating Text Us Bubble (Grasshopper Business Line) -->
-<!-- Floating LABFX Waving Vial Contact Us Button (Bottom-Right, Grasshopper SMS) -->
-<style>
-  @keyframes labfxVialWave {
-    0%, 100% { transform: translateY(0) rotate(0deg); }
-    25% { transform: translateY(-4px) rotate(-3deg); }
-    50% { transform: translateY(0) rotate(2deg); }
-    75% { transform: translateY(-2px) rotate(-1.5deg); }
-  }
-  .labfx-contact-vial {
-    position: fixed;
-    bottom: 16px;
-    right: 12px;
-    z-index: 9990;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-decoration: none;
-    animation: labfxVialWave 3.2s ease-in-out infinite;
-    filter: drop-shadow(0 6px 14px rgba(2, 10, 12, 0.45));
-  }
-  .labfx-contact-vial:hover {
-    animation-play-state: paused;
-    transform: scale(1.07);
-  }
-</style>
+<!-- Floating LABFX "Text Us" Pill (Bottom-Right, Grasshopper SMS) -->
 <a
-  class="labfx-contact-vial"
   href="sms:+18009939664?&body=Hi%20LABFX%20Research%2C%20I%20have%20a%20question."
   aria-label="Text LABFX Research at 1-800-993-9664"
+  style="position:fixed; bottom:16px; right:14px; z-index:9990; display:flex; align-items:center; gap:7px; background:linear-gradient(135deg, #0d9488, #00838f); color:#ffffff; text-decoration:none; padding:11px 16px; border-radius:999px; font-family:Arial,Helvetica,sans-serif; font-weight:800; font-size:13.5px; letter-spacing:0.3px; box-shadow:0 6px 20px rgba(13,148,136,0.45); border:1.5px solid #24d8d8;"
 >
-  <img
-    id="labfx-contact-vial-img"
-    src=""
-    alt="LABFX Research Contact Us"
-    style="width:68px; height:auto; display:block;"
-  />
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="display:block;">
+    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+  </svg>
+  <span>Text Us</span>
 </a>
-<script>
-  document.getElementById("labfx-contact-vial-img").src =
-    "https://res.cloudinary" + ".c" + "om/qpmob9tq/image/upload/e_trim,w_160,c_fit/v1797966349/09C54C98-4E0E-4CA6-AC32-3F0B917D9123.png";
-</script>
 
 </body>
 </html>
