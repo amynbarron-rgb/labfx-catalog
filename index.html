@@ -1874,6 +1874,36 @@ function closeProductModal() {
     return Date.now() < new Date(LAUNCH_END_ISO).getTime();
   }
 
+   function drawMiniHexBadge(ctx, scale) {
+    const s = scale || 1;
+    ctx.save();
+    ctx.scale(s, s);
+
+    // Outer hexagonal badge
+    ctx.fillStyle = 'rgba(4, 21, 24, 0.9)';
+    ctx.strokeStyle = '#24d8d8';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const a = (Math.PI / 3) * i - Math.PI / 6;
+      const px = Math.cos(a) * 11;
+      const py = Math.sin(a) * 11;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Inner bright cyan core
+    ctx.fillStyle = '#59ffff';
+    ctx.beginPath();
+    ctx.arc(0, 0, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
   function fireLaunchConfetti() {
     const canvas = document.getElementById('launch-confetti');
     if (!canvas) return;
@@ -1888,6 +1918,8 @@ function closeProductModal() {
       for (let i = 0; i < count; i++) {
         const angle = baseAngle + (Math.random() - 0.5) * spreadAngle;
         const speed = power * (0.55 + Math.random() * 0.85);
+        const r = Math.random();
+        const shape = r < 0.16 ? 'hex' : (r < 0.72 ? 'rect' : 'ribbon');
         particles.push({
           x: originX,
           y: originY,
@@ -1895,15 +1927,16 @@ function closeProductModal() {
           vy: Math.sin(angle) * speed,
           w: 8 + Math.random() * 9,
           h: 5 + Math.random() * 8,
+          itemScale: 0.75 + Math.random() * 0.45,
           color: colors[Math.floor(Math.random() * colors.length)],
           rotation: Math.random() * 360,
-          rotSpeed: (Math.random() - 0.5) * 16,
+          rotSpeed: (Math.random() - 0.5) * (shape === 'hex' ? 10 : 16),
           wobble: Math.random() * 10,
           wobbleSpeed: 0.08 + Math.random() * 0.08,
-          gravity: 0.22,
+          gravity: shape === 'hex' ? 0.24 : 0.22,
           drag: 0.965,
           alpha: 1,
-          shape: Math.random() > 0.3 ? 'rect' : 'ribbon'
+          shape: shape
         });
       }
     }
@@ -1944,10 +1977,13 @@ function closeProductModal() {
           ctx.globalAlpha = Math.max(0, p.alpha);
           ctx.translate(p.x, p.y);
           ctx.rotate((p.rotation * Math.PI) / 180);
-          ctx.fillStyle = p.color;
-          if (p.shape === 'ribbon') {
+          if (p.shape === 'hex') {
+            drawMiniHexBadge(ctx, p.itemScale);
+          } else if (p.shape === 'ribbon') {
+            ctx.fillStyle = p.color;
             ctx.fillRect(-p.w * 0.7, -p.h * 0.3, p.w * 1.4, p.h * 0.6);
           } else {
+            ctx.fillStyle = p.color;
             ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
           }
           ctx.restore();
