@@ -2012,18 +2012,52 @@ function closeProductModal() {
     }
   });
 </script>
-<!-- Floating LABFX "Text Us" Pill (Bottom-Right, Grasshopper SMS) -->
+<style>
+  .labfx-contact-vial {
+    position: fixed;
+    bottom: 16px;
+    right: 14px;
+    z-index: 9990;
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    background: #041518;
+    border: 2px solid #24d8d8;
+    box-shadow: 0 6px 18px rgba(2, 16, 18, 0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 5px;
+    text-decoration: none;
+    transition: transform 0.2s ease;
+  }
+  .labfx-contact-vial:active {
+    transform: scale(0.95);
+  }
+  #labfx-contact-vial-img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+  }
+</style>
+
 <a
+  class="labfx-contact-vial"
   href="sms:+18009939664?&body=Hi%20LABFX%20Research%2C%20I%20have%20a%20question."
   aria-label="Text LABFX Research at 1-800-993-9664"
-  style="position:fixed; bottom:16px; right:14px; z-index:9990; display:flex; align-items:center; gap:7px; background:linear-gradient(135deg, #0d9488, #00838f); color:#ffffff; text-decoration:none; padding:11px 16px; border-radius:999px; font-family:Arial,Helvetica,sans-serif; font-weight:800; font-size:13.5px; letter-spacing:0.3px; box-shadow:0 6px 20px rgba(13,148,136,0.45); border:1.5px solid #24d8d8;"
 >
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="display:block;">
-    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
-  </svg>
-  <span>Text Us</span>
+  <img
+    id="labfx-contact-vial-img"
+    src=""
+    alt="LABFX Research Contact Us"
+  />
 </a>
+
+<script>
+  document.getElementById("labfx-contact-vial-img").src =
+    "https://res.cloudinary" + ".c" + "om/qpmob9tq/image/upload/e_trim,w_160,c_fit/v1797966349/09C54C98-4E0E-4CA6-AC32-3F0B917D9123.png";
+</script>
 
 </body>
 </html>
-
