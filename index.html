@@ -1877,12 +1877,12 @@ function closeProductModal() {
      const confettiVialImages = [];
   let confettiVialsLoaded = false;
 
-     function preloadConfettiVials() {
+       function preloadConfettiVials() {
     if (confettiVialsLoaded || typeof PRODUCTS === "undefined") return;
     confettiVialsLoaded = true;
     const vialUrls = PRODUCTS
-      .filter(p => !p.isMerch && p.img)
-      .map(p => p.img.replace("/upload/", "/upload/e_make_transparent:12,e_trim,w_120,c_fit/"));
+      .filter(p => !p.isMerch && p.img && p.img.includes("v179757"))
+      .map(p => p.img.replace("/upload/", "/upload/e_trim,w_120,c_fit/"));
 
     vialUrls.forEach(url => {
       const img = new Image();
@@ -1891,6 +1891,7 @@ function closeProductModal() {
       confettiVialImages.push(img);
     });
   }
+
 
   function fireLaunchConfetti() {
     const canvas = document.getElementById('launch-confetti');
