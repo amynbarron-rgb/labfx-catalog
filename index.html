@@ -215,8 +215,18 @@
 <main id="catalog-grid" class="grid"></main>
 
 <footer class="disclaimer">
+  <div style="margin-bottom:14px;">
+    <button
+      type="button"
+      onclick="document.getElementById('labfx-faq-modal').style.display='flex'"
+      style="background:#041518; color:#24d8d8; border:1.5px solid #24d8d8; border-radius:999px; padding:8px 18px; font-size:12.5px; font-weight:700; letter-spacing:0.4px; cursor:pointer;"
+    >
+      Shipping, Pickup &amp; Rewards FAQ
+    </button>
+  </div>
   FOR LABORATORY &amp; RESEARCH USE ONLY: All products listed by LABFX RESEARCH are strictly intended for in-vitro laboratory research and analytical purposes only. Not for human or veterinary consumption, diagnostic, or therapeutic use.
 </footer>
+
 
 <button class="float-order" type="button" onclick="toggleDrawer(true)">
   <span>🛒 VIEW ORDER</span>
@@ -2009,19 +2019,71 @@ function closeProductModal() {
     if (isLaunchSaleActive() && !sessionStorage.getItem('labfx_launch_seen')) {
       preloadConfettiVials();
       setTimeout(showLaunchPopup, 800);
-    }
+}
   });
 </script>
+
+<!-- LABFX FAQ Pop-Up Modal -->
+<div
+  id="labfx-faq-modal"
+  onclick="if(event.target===this) this.style.display='none'"
+  style="display:none; position:fixed; inset:0; background:rgba(2,16,18,0.78); z-index:9998; align-items:center; justify-content:center; padding:16px;"
+>
+  <div style="background:#ffffff; color:#041518; width:100%; max-width:440px; max-height:85vh; overflow-y:auto; border-radius:16px; border:2px solid #24d8d8; box-shadow:0 12px 32px rgba(0,0,0,0.45); font-family:Arial,Helvetica,sans-serif;">
+    <div style="background:#041518; color:#ffffff; padding:16px 20px; display:flex; align-items:center; justify-content:space-between; border-bottom:2px solid #24d8d8; position:sticky; top:0;">
+      <span style="font-weight:800; font-size:15px; letter-spacing:0.5px; color:#24d8d8;">FREQUENTLY ASKED QUESTIONS</span>
+      <button
+        type="button"
+        onclick="document.getElementById('labfx-faq-modal').style.display='none'"
+        style="background:none; border:none; color:#ffffff; font-size:22px; line-height:1; cursor:pointer; padding:0 4px;"
+        aria-label="Close FAQ"
+      >&times;</button>
+    </div>
+
+    <div style="padding:18px 20px; display:flex; flex-direction:column; gap:14px; font-size:13.5px; line-height:1.5;">
+      <div style="border-bottom:1px solid #e5e7eb; padding-bottom:12px;">
+        <div style="font-weight:800; color:#041518; margin-bottom:4px;">How fast do orders ship?</div>
+        <div style="color:#374151;">Orders are processed within <strong>1–3 business days</strong> after payment is confirmed. Enjoy <strong>free shipping on all orders over $100</strong> ($10 flat-rate shipping under $100). Tracking details are emailed automatically once your order ships.</div>
+      </div>
+
+      <div style="border-bottom:1px solid #e5e7eb; padding-bottom:12px;">
+        <div style="font-weight:800; color:#041518; margin-bottom:4px;">Do you offer Local Pickup?</div>
+        <div style="color:#374151;">Yes! Select <strong>Local Pickup</strong> at checkout and please <strong>include your phone number</strong>—we will contact you with a time and location that works best.</div>
+      </div>
+
+      <div style="border-bottom:1px solid #e5e7eb; padding-bottom:12px;">
+        <div style="font-weight:800; color:#041518; margin-bottom:4px;">Do you offer bulk or multi-pack discounts?</div>
+        <div style="color:#374151;">Volume discounts (<strong>10% off 3-packs, 20% off 6-packs, and 30% off 10-packs</strong>) apply automatically when selected. Need larger bulk quantities? Text us directly for custom pricing.</div>
+      </div>
+
+      <div>
+        <div style="font-weight:800; color:#041518; margin-bottom:4px;">How do Loyalty Points &amp; Rewards work?</div>
+        <div style="color:#374151;">Earn <strong>1 point per $1 spent</strong> (5% back) on every confirmed order. Redeem points at checkout for <strong>$25 off (500 pts), $50 off (1,000 pts), or $100 off (2,000 pts)</strong>, or claim free LABFX gear with no minimum order required.</div>
+      </div>
+
+      <a
+        href="sms:+18009939664?&body=Hi%20LABFX%20Research%2C%20I%20have%20a%20question."
+        style="margin-top:4px; display:block; text-align:center; background:#041518; color:#24d8d8; border:1.5px solid #24d8d8; padding:11px; border-radius:10px; font-weight:800; font-size:13.5px; text-decoration:none;"
+      >
+        Still have a question? Text Us &rarr;
+      </a>
+    </div>
+  </div>
+</div>
+
 <style>
   .labfx-contact-vial {
     position: fixed;
     bottom: 14px;
     right: 12px;
     z-index: 9990;
-    width: 78px;
+    width: 80px;
     display: block;
     text-decoration: none;
-    filter: drop-shadow(0 6px 12px rgba(2, 16, 18, 0.55)) drop-shadow(0 0 8px rgba(36, 216, 216, 0.45));
+    filter:
+      drop-shadow(0 0 2px #ffffff)
+      drop-shadow(0 0 2px #ffffff)
+      drop-shadow(0 8px 14px rgba(2, 16, 18, 0.55));
     transition: transform 0.2s ease;
   }
   .labfx-contact-vial:active {
