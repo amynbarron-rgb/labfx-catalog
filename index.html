@@ -2352,31 +2352,49 @@ function closeProductModal() {
     });
    }
 
-  function jumpToCatalogProduct(productName) {
-    const allPill = document.querySelector('.cat-pill, [data-cat="All"], [data-category="All"]');
-    if (allPill && !allPill.classList.contains('active')) {
-      allPill.click();
+   function jumpToCatalogProduct(productName, closeChat = false) {
+    if (closeChat) {
+      const box = document.getElementById("lfx-vial-chat");
+      if (box) box.classList.remove("open");
     }
 
-    const searchInput = document.querySelector('#search-input, #searchInput, input[type="search"], input[placeholder*="Search" i]');
+    // 1. Reset category filter if an "All" button/pill exists
+    const allBtn = Array.from(document.querySelectorAll('button, [data-cat], [data-category]')).find(
+      el => el.textContent.trim().toLowerCase() === 'all'
+    );
+    if (allBtn && !allBtn.classList.contains('active')) {
+      allBtn.click();
+    }
+
+    // 2. Populate any visible search input on the page
+    const searchInput = document.querySelector('input[type="search"], input[placeholder*="Search" i], #search, #search-input, #searchInput');
     if (searchInput) {
       searchInput.value = productName;
       searchInput.dispatchEvent(new Event('input', { bubbles: true }));
+      searchInput.dispatchEvent(new Event('keyup', { bubbles: true }));
     }
     if (typeof renderCatalog === "function") {
       renderCatalog();
     }
 
+    // 3. Find the matching product card in the DOM and scroll directly to it
     setTimeout(() => {
-      const cards = document.querySelectorAll('.product-card, .card, [data-name]');
-      const targetCard = Array.from(cards).find(el =>
-        el.textContent.toLowerCase().includes(productName.toLowerCase())
-      ) || document.querySelector('#catalog-grid, #catalog, .catalog-grid');
+      const needle = productName.toLowerCase();
+      const candidates = Array.from(document.querySelectorAll('div, article, li')).filter(el => {
+        if (el.closest('#lfx-vial-chat')) return false;
+        const txt = el.textContent.toLowerCase();
+        return txt.includes(needle) && txt.includes('$') && el.offsetHeight > 80 && el.offsetHeight < 700;
+      });
 
+      const targetCard = candidates[candidates.length - 1];
       if (targetCard) {
         targetCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        const prevOutline = targetCard.style.outline;
+        targetCard.style.outline = '2px solid #24d8d8';
+        targetCard.style.outlineOffset = '4px';
+        setTimeout(() => { targetCard.style.outline = prevOutline; }, 2200);
       }
-    }, 120);
+    }, 150);
   }
 
   function getVialReply(userText) {
@@ -2411,14 +2429,14 @@ function closeProductModal() {
 
     const matches = searchAllProducts(userText);
     if (matches.length > 0) {
-      jumpToCatalogProduct(matches[0].name);
+      jumpToCatalogProduct(matches[0].name, false);
 
       const lines = matches.slice(0, 8).map(p => {
         const priceInfo = (p.isMerch || typeof PACKS === "undefined" || typeof packPrice !== "function")
           ? `$${p.price}`
           : PACKS.map(pk => `${pk.short}: $${packPrice(p.price, pk)}`).join(" | ");
         const safeName = p.name.replace(/'/g, "\\'");
-        return `• <a href="javascript:void(0)" onclick="jumpToCatalogProduct('${safeName}')" style="color:#24d8d8;font-weight:700;text-decoration:underline;">${p.name}</a>${p.dose ? ` (${p.dose})` : ""} — ${priceInfo}`;
+        return `• <a href="javascript:void(0)" onclick="jumpToCatalogProduct('${safeName}', true)" style="color:#24d8d8;font-weight:700;text-decoration:underline;">${p.name}</a>${p.dose ? ` (${p.dose})` : ""} — ${priceInfo}`;
       });
       return `Catalog matches (tap any item to view):<br>${lines.join("<br>")}${VIAL_CONTACT_FOOTER}`;
     }
