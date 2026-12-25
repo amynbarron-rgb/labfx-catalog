@@ -2350,6 +2350,33 @@ function closeProductModal() {
       const normalizedSearchable = searchable.replace(/\s+/g, "");
       return searchable.includes(q) || normalizedSearchable.includes(normalizedQ);
     });
+   }
+
+  function jumpToCatalogProduct(productName) {
+    const allPill = document.querySelector('.cat-pill, [data-cat="All"], [data-category="All"]');
+    if (allPill && !allPill.classList.contains('active')) {
+      allPill.click();
+    }
+
+    const searchInput = document.querySelector('#search-input, #searchInput, input[type="search"], input[placeholder*="Search" i]');
+    if (searchInput) {
+      searchInput.value = productName;
+      searchInput.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    if (typeof renderCatalog === "function") {
+      renderCatalog();
+    }
+
+    setTimeout(() => {
+      const cards = document.querySelectorAll('.product-card, .card, [data-name]');
+      const targetCard = Array.from(cards).find(el =>
+        el.textContent.toLowerCase().includes(productName.toLowerCase())
+      ) || document.querySelector('#catalog-grid, #catalog, .catalog-grid');
+
+      if (targetCard) {
+        targetCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }, 120);
   }
 
   function getVialReply(userText) {
@@ -2384,13 +2411,16 @@ function closeProductModal() {
 
     const matches = searchAllProducts(userText);
     if (matches.length > 0) {
+      jumpToCatalogProduct(matches[0].name);
+
       const lines = matches.slice(0, 8).map(p => {
         const priceInfo = (p.isMerch || typeof PACKS === "undefined" || typeof packPrice !== "function")
           ? `$${p.price}`
           : PACKS.map(pk => `${pk.short}: $${packPrice(p.price, pk)}`).join(" | ");
-        return `• <strong>${p.name}</strong>${p.dose ? ` (${p.dose})` : ""} — ${priceInfo}`;
+        const safeName = p.name.replace(/'/g, "\\'");
+        return `• <a href="javascript:void(0)" onclick="jumpToCatalogProduct('${safeName}')" style="color:#24d8d8;font-weight:700;text-decoration:underline;">${p.name}</a>${p.dose ? ` (${p.dose})` : ""} — ${priceInfo}`;
       });
-      return `Catalog matches:<br>${lines.join("<br>")}${VIAL_CONTACT_FOOTER}`;
+      return `Catalog matches (tap any item to view):<br>${lines.join("<br>")}${VIAL_CONTACT_FOOTER}`;
     }
 
     return `No exact match found for "<strong>${userText}</strong>". Search by compound or SKU (e.g., <em>TSM 20, LFX-RT, LFX-T30, BPC-157, LFX-BA</em>) or select a topic below.${VIAL_CONTACT_FOOTER}`;
