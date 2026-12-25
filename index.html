@@ -2092,8 +2092,11 @@ function closeProductModal() {
     right: 12px;
     z-index: 9990;
     width: 82px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    cursor: pointer;
     display: block;
-    text-decoration: none;
     filter:
       drop-shadow(0 0 1.5px #ffffff)
       drop-shadow(0 0 6px rgba(36, 216, 216, 0.75))
@@ -2108,24 +2111,290 @@ function closeProductModal() {
     height: auto;
     display: block;
   }
+
+  /* Chat Popup Window */
+  #lfx-vial-chat {
+    position: fixed;
+    bottom: 104px;
+    right: 14px;
+    width: 330px;
+    max-width: calc(100vw - 28px);
+    background: #0b1318;
+    border: 1px solid rgba(36, 216, 216, 0.35);
+    border-radius: 16px;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.75);
+    z-index: 9995;
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+    font-family: inherit;
+    color: #f1f5f9;
+  }
+  #lfx-vial-chat.open {
+    display: flex;
+  }
+  .lfx-vc-head {
+    background: linear-gradient(135deg, #0d262b, #09181d);
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid rgba(36, 216, 216, 0.2);
+  }
+  .lfx-vc-title {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #24d8d8;
+    letter-spacing: 0.6px;
+  }
+  .lfx-vc-close {
+    background: none;
+    border: none;
+    color: #94a3b8;
+    font-size: 18px;
+    cursor: pointer;
+    line-height: 1;
+  }
+  .lfx-vc-msgs {
+    padding: 12px;
+    max-height: 290px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 12.5px;
+    line-height: 1.45;
+  }
+  .lfx-msg-bot {
+    background: #132029;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 9px 11px;
+    border-radius: 12px 12px 12px 2px;
+    align-self: flex-start;
+  }
+  .lfx-msg-user {
+    background: #0d9488;
+    color: #fff;
+    padding: 8px 11px;
+    border-radius: 12px 12px 2px 12px;
+    align-self: flex-end;
+  }
+  .lfx-vc-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    padding: 0 12px 8px;
+  }
+  .lfx-vc-chip {
+    background: rgba(36, 216, 216, 0.12);
+    border: 1px solid rgba(36, 216, 216, 0.3);
+    color: #5eead4;
+    border-radius: 999px;
+    padding: 4px 9px;
+    font-size: 11px;
+    cursor: pointer;
+  }
+  .lfx-vc-input-row {
+    display: flex;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    padding: 8px;
+    gap: 6px;
+    background: #080f13;
+  }
+  #lfx-vc-input {
+    flex: 1;
+    background: #132029;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 8px;
+    padding: 7px 10px;
+    color: #fff;
+    font-size: 12.5px;
+    outline: none;
+  }
+  #lfx-vc-send {
+    background: #14b8a6;
+    color: #042f2e;
+    border: none;
+    border-radius: 8px;
+    padding: 0 12px;
+    font-weight: 700;
+    font-size: 12px;
+    cursor: pointer;
+  }
 </style>
 
-<a
+<!-- Chat Window -->
+<div id="lfx-vial-chat" role="dialog" aria-label="LABFX Research Assistant">
+  <div class="lfx-vc-head">
+    <span class="lfx-vc-title">LABFX RESEARCH SUPPORT</span>
+    <button class="lfx-vc-close" onclick="toggleVialChat()" aria-label="Close">×</button>
+  </div>
+
+  <div class="lfx-vc-msgs" id="lfx-vc-msgs">
+    <div class="lfx-msg-bot">
+      Welcome to LABFX Research. Looking for a specific compound, COA, or local pickup info? Ask below or text our team directly.<br><br>
+      <a href="sms:+18009939664?&body=Hi%20LABFX%20Research%2C%20I%20have%20a%20question." style="color:#24d8d8;font-weight:700;text-decoration:underline;">Text Support: 1-800-993-9664</a>
+    </div>
+  </div>
+
+  <div class="lfx-vc-chips">
+    <button class="lfx-vc-chip" onclick="sendVialChip('Catalog')">Catalog</button>
+    <button class="lfx-vc-chip" onclick="sendVialChip('Pack Pricing')">Pack Pricing</button>
+    <button class="lfx-vc-chip" onclick="sendVialChip('Shipping')">Shipping</button>
+    <button class="lfx-vc-chip" onclick="sendVialChip('Local Pickup')">Local Pickup</button>
+    <button class="lfx-vc-chip" onclick="sendVialChip('COAs')">COAs</button>
+  </div>
+
+  <div class="lfx-vc-input-row">
+    <input id="lfx-vc-input" type="text" placeholder="Enter compound, SKU, or question..." onkeydown="if(event.key==='Enter') sendVialMsg()" />
+    <button id="lfx-vc-send" onclick="sendVialMsg()">Send</button>
+  </div>
+</div>
+
+<!-- Floating Vial Button -->
+<button
+  type="button"
   class="labfx-contact-vial"
-  href="sms:+18009939664?&body=Hi%20LABFX%20Research%2C%20I%20have%20a%20question."
-  aria-label="Text LABFX Research at 1-800-993-9664"
+  onclick="toggleVialChat()"
+  aria-label="Open LABFX Research Support"
 >
   <img
     id="labfx-contact-vial-img"
     src=""
-    alt="LABFX Research Contact Us"
+    alt="LABFX Research Support"
   />
-</a>
+</button>
 
 <script>
   document.getElementById("labfx-contact-vial-img").src =
     "https://res.cloudinary" + ".c" + "om/qpmob9tq/image/upload/e_trim,w_160,c_fit/v1797966349/09C54C98-4E0E-4CA6-AC32-3F0B917D9123.png";
-</script>
- </body>
-</html>
 
+  const VIAL_ALIASES = {
+    "tesamorelin 10": "TSM10",
+    "tesamorelin 20": "TSM 20",
+    "tesamorelin": "TSM",
+    "tesa 10": "TSM10",
+    "tesa 20": "TSM 20",
+    "tesa": "TSM",
+    "retatrutide 15": "LFX-RT 15",
+    "retatrutide 20": "LFX-RT 20",
+    "retatrutide 30": "LFX-RT 30",
+    "retatrutide": "LFX-RT",
+    "reta": "LFX-RT",
+    "tirzepatide": "LFX-T30",
+    "tirz": "LFX-T30",
+    "bacteriostatic water": "LFX-BA",
+    "bacteriostatic": "LFX-BA",
+    "bac water": "LFX-BA",
+    "bac": "LFX-BA",
+    "water": "LFX-BA",
+    "bpc": "BPC-157",
+    "tb500": "TB-500",
+    "wolverine": "WOLVERINE",
+    "ghk": "GHK-CU",
+    "glut": "GLUTATHIONE",
+    "nad": "NAD+",
+    "shb": "SUPER HUMAN BLEND"
+  };
+
+  const VIAL_CONTACT_FOOTER = `<br><br>Still have questions? <a href="sms:+18009939664?&body=Hi%20LABFX%20Research%2C%20I%20have%20a%20question." style="color:#24d8d8;font-weight:700;text-decoration:underline;">Text our team directly</a>.`;
+
+  function toggleVialChat() {
+    const box = document.getElementById("lfx-vial-chat");
+    box.classList.toggle("open");
+    if (box.classList.contains("open")) {
+      setTimeout(() => document.getElementById("lfx-vc-input").focus(), 100);
+    }
+  }
+
+  function sendVialChip(text) {
+    document.getElementById("lfx-vc-input").value = text;
+    sendVialMsg();
+  }
+
+  function sendVialMsg() {
+    const input = document.getElementById("lfx-vc-input");
+    const text = input.value.trim();
+    if (!text) return;
+
+    const msgs = document.getElementById("lfx-vc-msgs");
+    msgs.innerHTML += `<div class="lfx-msg-user">${text}</div>`;
+    input.value = "";
+
+    const reply = getVialReply(text);
+    msgs.innerHTML += `<div class="lfx-msg-bot">${reply}</div>`;
+    msgs.scrollTop = msgs.scrollHeight;
+  }
+
+  function searchAllProducts(rawQuery) {
+    if (typeof PRODUCTS === "undefined") return [];
+    let q = String(rawQuery || "").toLowerCase()
+      .replace(/^(do you have|looking for|find|price of|how much is|what is|search|show me)\s+/i, "")
+      .replace(/[?.!]/g, "")
+      .trim();
+
+    if (!q) return [];
+
+    const sortedAliases = Object.entries(VIAL_ALIASES).sort((a, b) => b[0].length - a[0].length);
+    for (const [alias, target] of sortedAliases) {
+      if (q.includes(alias)) {
+        q = target.toLowerCase();
+        break;
+      }
+    }
+
+    const normalizedQ = q.replace(/\s+/g, "");
+
+    return PRODUCTS.filter(p => {
+      const searchable = `${p.name} ${p.dose || ""} ${p.cat || ""}`.toLowerCase();
+      const normalizedSearchable = searchable.replace(/\s+/g, "");
+      return searchable.includes(q) || normalizedSearchable.includes(normalizedQ);
+    });
+  }
+
+  function getVialReply(userText) {
+    const q = userText.toLowerCase().trim();
+
+    if (q.includes("ship") || q.includes("delivery") || q.includes("tracking") || q.includes("usps") || q.includes("how long")) {
+      return `Orders process within <strong>1–3 business days</strong> and ship via USPS with tracking emailed upon label creation.${VIAL_CONTACT_FOOTER}`;
+    }
+
+    if (q.includes("pickup") || q.includes("pick up") || q.includes("local") || q.includes("san jose") || q.includes("morgan hill")) {
+      return `Complimentary <strong>Local Pickup</strong> is available in the South Bay / San Jose area (select Local Pickup at checkout—no shipping or tax added). Text us after ordering to schedule your pickup window.${VIAL_CONTACT_FOOTER}`;
+    }
+
+    if (q.includes("pack") || q.includes("bulk") || q.includes("discount") || q.includes("promo") || q.includes("code") || q.includes("launch15")) {
+      return `Research vials are available in <strong>Single, 3-Pack, 6-Pack, and 10-Pack</strong> tiers with built-in volume pricing. Use code <strong>LAUNCH15</strong> at checkout for 15% off.${VIAL_CONTACT_FOOTER}`;
+    }
+
+    if (q.includes("loyalty") || q.includes("point") || q.includes("reward") || q.includes("vip")) {
+      return `Earn <strong>1 point per $1 spent (5% back)</strong>. Redeem points in the Rewards menu for <strong>$25, $50, or $100 off</strong> or complimentary LFX gear & cases starting at 200 points.${VIAL_CONTACT_FOOTER}`;
+    }
+
+    if (q.includes("coa") || q.includes("test") || q.includes("purity") || q.includes("lab")) {
+      return `Third-party <strong>Certificates of Analysis (COAs)</strong> are accessible directly on product cards via the <strong>COA</strong> button. Need a specific batch report? Text our team below.${VIAL_CONTACT_FOOTER}`;
+    }
+
+    if (q.includes("catalog") || q.includes("all products") || q.includes("what do you carry") || q.includes("categories")) {
+      if (typeof PRODUCTS !== "undefined") {
+        const cats = [...new Set(PRODUCTS.map(p => p.cat).filter(Boolean))];
+        return `Our catalog includes <strong>${PRODUCTS.length} items</strong> across: <strong>${cats.join(", ")}</strong>.<br>Enter any compound or SKU (e.g., <em>TSM 20</em>, <em>LFX-RT</em>, <em>BPC-157</em>, <em>LFX-BA</em>) for pack pricing.${VIAL_CONTACT_FOOTER}`;
+      }
+    }
+
+    const matches = searchAllProducts(userText);
+    if (matches.length > 0) {
+      const lines = matches.slice(0, 8).map(p => {
+        const priceInfo = (p.isMerch || typeof PACKS === "undefined" || typeof packPrice !== "function")
+          ? `$${p.price}`
+          : PACKS.map(pk => `${pk.short}: $${packPrice(p.price, pk)}`).join(" | ");
+        return `• <strong>${p.name}</strong>${p.dose ? ` (${p.dose})` : ""} — ${priceInfo}`;
+      });
+      return `Catalog matches:<br>${lines.join("<br>")}${VIAL_CONTACT_FOOTER}`;
+    }
+
+    return `No exact match found for "<strong>${userText}</strong>". Search by compound or SKU (e.g., <em>TSM 20, LFX-RT, LFX-T30, BPC-157, LFX-BA</em>) or select a topic below.${VIAL_CONTACT_FOOTER}`;
+  }
+</script>
+</body>
+</html>
