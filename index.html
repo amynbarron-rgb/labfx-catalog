@@ -526,17 +526,46 @@ async function syncLiveCatalogStock() {
       if (Array.isArray(p.colors) && p.colors.length > 0) {
         let totalColorStock = 0;
         let foundAnyColor = false;
+        const hasSizes = Array.isArray(p.sizes) && p.sizes.length > 0;
+
         p.colors.forEach(c => {
-          const cKey = normProductKey(`${p.name} (${c.label})`, "");
-          const cMatch = invByNameOnly[cKey];
-          if (cMatch) {
-            foundAnyColor = true;
-            c.liveStock = cMatch.stock;
-            totalColorStock += Math.max(0, cMatch.stock);
-            if (cMatch.retailPrice > 0) p.price = cMatch.retailPrice;
-            if (cMatch.description && !p.liveDesc) p.liveDesc = cMatch.description;
+          if (hasSizes) {
+            let colorSizeTotal = 0;
+            let foundAnySize = false;
+            c.sizeStock = {};
+
+            p.sizes.forEach(sz => {
+              const csKey = normProductKey(`${p.name} (${c.label} - ${sz})`, "");
+              const csMatch = invByNameOnly[csKey];
+              if (csMatch) {
+                foundAnySize = true;
+                c.sizeStock[sz] = csMatch.stock;
+                colorSizeTotal += Math.max(0, csMatch.stock);
+                if (csMatch.retailPrice > 0) p.price = csMatch.retailPrice;
+                if (csMatch.description && !p.liveDesc) p.liveDesc = csMatch.description;
+              } else {
+                c.sizeStock[sz] = 0;
+              }
+            });
+
+            if (foundAnySize) {
+              foundAnyColor = true;
+              c.liveStock = colorSizeTotal;
+              totalColorStock += colorSizeTotal;
+            }
+          } else {
+            const cKey = normProductKey(`${p.name} (${c.label})`, "");
+            const cMatch = invByNameOnly[cKey];
+            if (cMatch) {
+              foundAnyColor = true;
+              c.liveStock = cMatch.stock;
+              totalColorStock += Math.max(0, cMatch.stock);
+              if (cMatch.retailPrice > 0) p.price = cMatch.retailPrice;
+              if (cMatch.description && !p.liveDesc) p.liveDesc = cMatch.description;
+            }
           }
         });
+
         if (foundAnyColor) {
           p.liveStock = totalColorStock;
           p.outOfStock = (totalColorStock <= 0);
@@ -556,11 +585,13 @@ const MERCH_REWARD_LOOKUP = {
   "LFX TRAVELER CASE":              { code: "REWARD_TRAVELER", pts: 600 },
   "LFX WRIST WRAPS":                { code: "REWARD_WRAPS",    pts: 700 },
   "LFX TRUCKER HAT":                { code: "REWARD_HAT",      pts: 750 },
+  "LFX CLASSIC TEE":                { code: "REWARD_TEE",      pts: 800 }, // Adjust pts if desired
   "LFX ALL-IN WONDER CASE":         { code: "REWARD_ALLIN",    pts: 1000 },
   "LFX ALL-IN WONDER SIXTH MAN CASE": { code: "REWARD_ALLIN",  pts: 1000 },
   "LFX DUFFLE BAG":                 { code: "REWARD_DUFFLE",   pts: 2500 },
   "LFX BACKPACK":                   { code: "REWARD_BACKPACK", pts: 2500 }
 };
+
 const selectedColors = {};
 const selectedSizes = {};
 
@@ -660,7 +691,16 @@ function renderCatalog() {
 
       top.appendChild(packRow);
 
-      if (Array.isArray(p.sizes) && p.sizes.length > 0) {
+           if (Array.isArray(p.sizes) && p.sizes.length > 0) {
+        const sizeStockMap = (activeColorObj && activeColorObj.sizeStock) || null;
+        if (sizeStockMap) {
+          const curSz = p.sizes[selectedSizes[idx] || 0];
+          if ((sizeStockMap[curSz] ?? 0) <= 0) {
+            const firstAvailSz = p.sizes.findIndex(sz => (sizeStockMap[sz] ?? 0) > 0);
+            if (firstAvailSz >= 0) selectedSizes[idx] = firstAvailSz;
+          }
+        }
+
         const sIdx = selectedSizes[idx] || 0;
         const sizeRow = el("div", "pack-row");
         sizeRow.style.display = "grid";
@@ -669,19 +709,29 @@ function renderCatalog() {
         sizeRow.style.marginTop = "6px";
 
         p.sizes.forEach((sz, si) => {
-          const sBtn = el("button", "pk-btn" + (si === sIdx ? " active" : ""));
+          const szStock = sizeStockMap ? (sizeStockMap[sz] ?? 0) : null;
+          const szOut = (szStock !== null) && (szStock <= 0);
+          const sBtn = el("button", "pk-btn" + (si === sIdx && !szOut ? " active" : ""));
           sBtn.type = "button";
           sBtn.style.padding = "6px 2px";
-          sBtn.onclick = () => {
-            selectedSizes[idx] = si;
-            renderCatalog();
-          };
+          if (szOut) {
+            sBtn.disabled = true;
+            sBtn.style.opacity = "0.35";
+            sBtn.style.cursor = "not-allowed";
+            sBtn.style.textDecoration = "line-through";
+          } else {
+            sBtn.onclick = () => {
+              selectedSizes[idx] = si;
+              renderCatalog();
+            };
+          }
           sBtn.appendChild(el("span", "pk-name", sz));
           sizeRow.appendChild(sBtn);
         });
 
         top.appendChild(sizeRow);
       }
+
     } else {
       const casePromo = getCasePromoByName(p.name);
       const cleanMerchName = String(p.name || "").trim().toUpperCase();
@@ -811,7 +861,39 @@ function addToCart(idx) {
   const pk = isMerch ? { id: "Merchandise", mult: 1, disc: 0 } : (PACKS[selectedPacks[idx] || 0] || PACKS[0]);
   const addVials = isMerch ? 1 : getPackVialCount(pk);
 
-  if (typeof p.liveStock === "number") {
+  const hasColors = Array.isArray(p.colors) && p.colors.length > 0;
+  const hasSizes = Array.isArray(p.sizes) && p.sizes.length > 0;
+  const activeColorObj = hasColors ? p.colors[selectedColors[idx] || 0] : null;
+  const activeSize = hasSizes ? p.sizes[selectedSizes[idx] || 0] : "";
+
+  let label = p.dose ? p.name + " (" + p.dose + ")" : p.name;
+  let variantStock = (typeof p.liveStock === "number") ? p.liveStock : null;
+
+  if (activeColorObj) {
+    const colorUpper = String(activeColorObj.label || "").toUpperCase();
+    if (hasSizes && activeSize) {
+      const sizeUpper = String(activeSize).toUpperCase();
+      label = `${p.name} (${colorUpper} - ${sizeUpper})`;
+      if (activeColorObj.sizeStock && typeof activeColorObj.sizeStock[activeSize] === "number") {
+        variantStock = activeColorObj.sizeStock[activeSize];
+      }
+    } else {
+      label = `${p.name} (${colorUpper})`;
+      if (typeof activeColorObj.liveStock === "number") {
+        variantStock = activeColorObj.liveStock;
+      }
+    }
+  }
+
+  const key = label + " - " + pk.id;
+  const existing = cart.find(item => item.key === key);
+
+  if (hasColors) {
+    const alreadyInVariant = existing ? existing.qty : 0;
+    if (typeof variantStock === "number" && alreadyInVariant + 1 > variantStock) {
+      return alert("Selected quantity exceeds current availability for " + label + ".");
+    }
+  } else if (typeof p.liveStock === "number") {
     const alreadyInCart = getCartSinglesForProduct(p.name, p.dose);
     if (alreadyInCart + addVials > p.liveStock) {
       return alert("Selected quantity exceeds current availability for " + p.name + ".");
@@ -819,9 +901,6 @@ function addToCart(idx) {
   }
 
   const unitPrice = isMerch ? p.price : packPrice(p.price, pk);
-  const label = p.dose ? p.name + " (" + p.dose + ")" : p.name;
-  const key = label + " - " + pk.id;
-  const existing = cart.find(item => item.key === key);
   if (existing) existing.qty += 1;
   else cart.push({ key: key, name: label, pack: pk.id, isMerch: isMerch, unitPrice: unitPrice, qty: 1 });
 
