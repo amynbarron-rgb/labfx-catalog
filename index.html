@@ -691,7 +691,12 @@ function renderCatalog() {
 
       top.appendChild(packRow);
 
-           if (Array.isArray(p.sizes) && p.sizes.length > 0) {
+               if (Array.isArray(p.sizes) && p.sizes.length > 0) {
+        card.style.height = "auto";
+        card.style.minHeight = "168px";
+        infoCol.style.justifyContent = "space-between";
+        packRow.style.marginBottom = "4px";
+
         const sizeStockMap = (activeColorObj && activeColorObj.sizeStock) || null;
         if (sizeStockMap) {
           const curSz = p.sizes[selectedSizes[idx] || 0];
@@ -706,14 +711,16 @@ function renderCatalog() {
         sizeRow.style.display = "grid";
         sizeRow.style.gridTemplateColumns = `repeat(${p.sizes.length}, 1fr)`;
         sizeRow.style.gap = "4px";
-        sizeRow.style.marginTop = "6px";
+        sizeRow.style.marginTop = "4px";
+        sizeRow.style.marginBottom = "6px";
 
         p.sizes.forEach((sz, si) => {
           const szStock = sizeStockMap ? (sizeStockMap[sz] ?? 0) : null;
           const szOut = (szStock !== null) && (szStock <= 0);
           const sBtn = el("button", "pk-btn" + (si === sIdx && !szOut ? " active" : ""));
           sBtn.type = "button";
-          sBtn.style.padding = "6px 2px";
+          sBtn.style.padding = "5px 2px";
+          sBtn.style.minHeight = "28px";
           if (szOut) {
             sBtn.disabled = true;
             sBtn.style.opacity = "0.35";
@@ -728,8 +735,47 @@ function renderCatalog() {
           sBtn.appendChild(el("span", "pk-name", sz));
           sizeRow.appendChild(sBtn);
         });
-
         top.appendChild(sizeRow);
+
+        const cleanMerchName = String(p.name || "").trim().toUpperCase();
+        const ptsReward = MERCH_REWARD_LOOKUP[cleanMerchName];
+        if (ptsReward) {
+          const isRedeemed = (typeof activeMerchReward !== "undefined" && activeMerchReward && activeMerchReward.code === ptsReward.code);
+          const ptsPill = el("button", "pk-promo");
+          ptsPill.type = "button";
+          ptsPill.style.cssText = isRedeemed
+            ? "width:100%;margin-bottom:6px;pointer-events:auto !important;position:relative;z-index:5;cursor:pointer;border:1.5px solid #16a34a;background:#dcfce7;color:#15803d;padding:5px 6px;"
+            : "width:100%;margin-bottom:6px;pointer-events:auto !important;position:relative;z-index:5;cursor:pointer;border:1.5px solid #0d9488;background:#e6f7f9;color:#0f766e;padding:5px 6px;";
+          ptsPill.onclick = function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            if (typeof window.redeemMerchReward !== "function") {
+              alert("Rewards are still loading — please tap your ⭐ pts pill at the top first.");
+              return;
+            }
+            const curColor = activeColorObj ? activeColorObj.label.toUpperCase() : "BLACK";
+            const curSize = (p.sizes[selectedSizes[idx] || 0] || "L").toUpperCase();
+            const teeEntry = MERCH_REWARDS.find(m => m.code === ptsReward.code);
+            if (teeEntry) teeEntry.name = `${p.name} (${curColor} - ${curSize})`;
+
+            const wasActive = (typeof activeMerchReward !== "undefined" && activeMerchReward && activeMerchReward.code === ptsReward.code);
+            window.redeemMerchReward(ptsReward.code);
+            const isNowActive = (typeof activeMerchReward !== "undefined" && activeMerchReward && activeMerchReward.code === ptsReward.code);
+            renderCatalog();
+            if (isNowActive) {
+              alert("⭐ Claimed " + p.name + " (" + curColor + " - " + curSize + ") (" + ptsReward.pts + " pts) — Added FREE to your order!");
+            } else if (wasActive) {
+              alert("Removed " + p.name + " points reward from your order.");
+            }
+          };
+          const rTop = el("span", "pk-promo-top", isRedeemed ? "✓ CLAIMED" : "⭐ REDEEM");
+          rTop.style.cssText = "font-size:9.5px;line-height:1.2;pointer-events:none;";
+          const rCode = el("span", "pk-promo-code", " • " + ptsReward.pts.toLocaleString() + " PTS");
+          rCode.style.cssText = "font-size:10px;line-height:1.2;pointer-events:none;";
+          ptsPill.appendChild(rTop);
+          ptsPill.appendChild(rCode);
+          top.appendChild(ptsPill);
+        }
       }
 
     } else {
