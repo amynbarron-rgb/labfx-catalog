@@ -433,13 +433,6 @@ const PACKS = [
 { id: "6 Pack", short: "6 Pk", mult: 6, disc: 0.20, badge: "-20%" },
 { id: "10 Pack", short: "10 Pk", mult: 10, disc: 0.30, badge: "-30%" }
 ];
-const FREE_CASE_PROMOS = {
-  "TINY": { name: "LFX TINY CASE", minSpend: 300, price: 10 },
-  "TRAVELER": { name: "LFX TRAVELER CASE", minSpend: 600, price: 30 },
-  "WONDER": { name: "LFX ALL-IN WONDER CASE", minSpend: 1000, price: 40 },
-  "6THMAN": { name: "LFX ALL-IN WONDER SIXTH MAN CASE", minSpend: 1000, price: 45 }
-};
-
 const CATEGORIES = ["All", "Metabolic", "Cognitive & Neuro", "Healing & Recovery", "Water", "GHRH", "Reproductive", "Body Composition", "Mitochondria", "Merchandise"];
 let activeCat = "All";
 let selectedPacks = {};
@@ -447,11 +440,10 @@ let cart = [];
 let payMethod = "Venmo";
 let activeDiscountCode = "";
 let activeRewardCode = "";
-let activeCaseCode = "";
 let activeMerchReward = null;
 function getActiveCodesLabel() {
   const launchCode = Date.now() < new Date('2027-01-01T08:00:00Z').getTime() ? "LAUNCH15" : "";
-  return [launchCode, activeDiscountCode, activeRewardCode, activeCaseCode, activeMerchReward ? activeMerchReward.code : ""].filter(Boolean).join(" + ");
+  return [launchCode, activeDiscountCode, activeRewardCode, activeMerchReward ? activeMerchReward.code : ""].filter(Boolean).join(" + ");
 }
 
 function el(tag, cls, txt) {
@@ -481,12 +473,6 @@ btn.type = "button";
 btn.onclick = () => { activeCat = cat; renderCategories(); renderCatalog(); };
 bar.appendChild(btn);
 });
-}
-function getCasePromoByName(productName) {
-  for (const [code, promo] of Object.entries(FREE_CASE_PROMOS)) {
-    if (promo.name === productName) return { code, ...promo };
-  }
-  return null;
 }
 
 const INVENTORY_SHEET_URL = "https://script.google" + ".c" + "om/macros/s/AKfycbz4HD12zQwE_uH57qaINqwxI70RPyAftw-61iWI6cVa21Xek21H_XEepNufhTVW-tny/exec";
@@ -594,6 +580,7 @@ async function syncLiveCatalogStock() {
       }
     });
 
+
     renderCatalog();
   } catch (e) {}
 }
@@ -603,12 +590,12 @@ const MERCH_REWARD_LOOKUP = {
   "LFX TINY CASE":                  { code: "REWARD_TINY",     pts: 300 },
   "LFX PREP TOWEL":                 { code: "REWARD_TOWEL",    pts: 300 },
   "LFX SHAKER BOTTLE":              { code: "REWARD_SHAKER",   pts: 500 },
-  "LFX TRAVELER CASE":              { code: "REWARD_TRAVELER", pts: 600 },
+  "LFX TRAVELER CASE":              { code: "REWARD_TRAVELER", pts: 1000 },
   "LFX WRIST WRAPS":                { code: "REWARD_WRAPS",    pts: 700 },
   "LFX TRUCKER HAT":                { code: "REWARD_HAT",      pts: 750 },
   "LFX CLASSIC TEE":                { code: "REWARD_TEE",      pts: 800 }, // Adjust pts if desired
-  "LFX ALL-IN WONDER CASE":         { code: "REWARD_ALLIN",    pts: 1000 },
-  "LFX ALL-IN WONDER SIXTH MAN CASE": { code: "REWARD_ALLIN",  pts: 1000 },
+  "LFX ALL-IN WONDER CASE":         { code: "REWARD_ALLIN",    pts: 1500 },
+  "LFX ALL-IN WONDER SIXTH MAN CASE": { code: "REWARD_6THMAN", pts: 1500 },
   "LFX DUFFLE BAG":                 { code: "REWARD_DUFFLE",   pts: 2500 },
   "LFX BACKPACK":                   { code: "REWARD_BACKPACK", pts: 2500 }
 };
@@ -799,8 +786,7 @@ function renderCatalog() {
         }
       }
 
-    } else {
-      const casePromo = getCasePromoByName(p.name);
+  } else {
       const cleanMerchName = String(p.name || "").trim().toUpperCase();
       const ptsReward = MERCH_REWARD_LOOKUP[cleanMerchName]
         || (cleanMerchName.includes("SHAKER") ? { code: "REWARD_SHAKER", pts: 500 } : null)
@@ -810,12 +796,10 @@ function renderCatalog() {
         || (cleanMerchName.includes("DUFFLE") ? { code: "REWARD_DUFFLE", pts: 2500 } : null)
         || (cleanMerchName.includes("BACKPACK") ? { code: "REWARD_BACKPACK", pts: 2500 } : null);
 
-      const colCount = 1 + (casePromo ? 1 : 0) + (ptsReward ? 1 : 0);
+      const colCount = 1 + (ptsReward ? 1 : 0);
       const packRow = el("div", "pack-row");
       packRow.style.display = "grid";
-      packRow.style.gridTemplateColumns = colCount === 3
-        ? "0.85fr 1.15fr 1fr"
-        : (colCount === 2 ? "0.9fr 1.1fr" : "1fr");
+      packRow.style.gridTemplateColumns = colCount === 2 ? "0.9fr 1.1fr" : "1fr";
       packRow.style.gap = "6px";
 
       const singlePill = el("div", "pk-btn active");
@@ -824,15 +808,6 @@ function renderCatalog() {
       singlePill.appendChild(el("span", "pk-disc", "\u00A0"));
       singlePill.appendChild(el("span", "pk-price", fmt(p.price)));
       packRow.appendChild(singlePill);
-
-      if (casePromo) {
-        const promoPill = el("div", "pk-promo");
-        promoPill.style.padding = "6px 4px";
-        const pTop = el("span", "pk-promo-top", "FREE WITH $" + casePromo.minSpend + "+ ORDER");
-        pTop.style.cssText = "font-size:9.5px;line-height:1.2;";
-        promoPill.appendChild(pTop);
-        packRow.appendChild(promoPill);
-      }
 
       if (ptsReward) {
         const isRedeemed = (typeof activeMerchReward !== "undefined" && activeMerchReward && activeMerchReward.code === ptsReward.code);
@@ -869,6 +844,7 @@ function renderCatalog() {
 
       top.appendChild(packRow);
     }
+
 
     const actRow = el("div", isMerch ? "action-row single-action" : "action-row");
     const buyBtn = (isOOS || packUnavailable)
@@ -1035,38 +1011,6 @@ function applyCoupon() {
     } else if (sheetPromo.type === "SHIPPING") {
       msgEl.textContent = "✓ " + input + " applied: FREE Shipping!";
     }
-
-  } else if (FREE_CASE_PROMOS[input]) {
-    const promo = FREE_CASE_PROMOS[input];
-    if (activeCaseCode && activeCaseCode !== input && FREE_CASE_PROMOS[activeCaseCode]) {
-      const oldCaseName = FREE_CASE_PROMOS[activeCaseCode].name;
-      cart = cart.filter(item => item.name !== oldCaseName);
-    }
-    const subNow = cart.reduce((acc, item) => acc + item.unitPrice * item.qty, 0);
-    const existingCase = cart.find(item => item.name === promo.name);
-    const spendBeforeCase = existingCase ? subNow - promo.price : subNow;
-    if (spendBeforeCase < promo.minSpend) {
-      activeCaseCode = "";
-      msgEl.style.display = "block";
-      msgEl.style.color = "#c62828";
-      msgEl.textContent = "Code " + input + " requires $" + promo.minSpend + "+ in cart (currently " + fmtExact(spendBeforeCase) + ").";
-      renderCart();
-      return;
-    }
-    if (!existingCase) {
-      cart.push({
-        key: promo.name + " - Merchandise",
-        name: promo.name,
-        pack: "Merchandise",
-        isMerch: true,
-        unitPrice: promo.price,
-        qty: 1
-      });
-    }
-    activeCaseCode = input;
-    msgEl.style.display = "block";
-    msgEl.style.color = "#00838f";
-    msgEl.textContent = "✓ " + input + " applied: FREE " + promo.name + " ($" + promo.price + " value)!";
   } else {
     msgEl.style.display = "block";
     msgEl.style.color = "#c62828";
@@ -1095,77 +1039,53 @@ function isLocalPickupSelected() {
   return isLocalArea && chk.checked;
 }
 
+
 function calcTotals() {
   let sub = cart.reduce((acc, item) => acc + item.unitPrice * item.qty, 0);
   let pctDiscount = 0;
   let freeShipByCode = false;
-  const casePromo = (activeCaseCode && FREE_CASE_PROMOS[activeCaseCode]) ? FREE_CASE_PROMOS[activeCaseCode] : null;
-  const nonCaseSub = cart.reduce((acc, item) => (casePromo && item.name === casePromo.name) ? acc : acc + item.unitPrice * item.qty, 0);
 
   // Automatic 15% Launch Discount (valid until Jan 1, 2027 12:00 AM PST = 08:00:00 UTC)
   const launchActive = Date.now() < new Date('2027-01-01T08:00:00Z').getTime();
 
-   const launchEligibleSub = cart.reduce((acc, item) => {
-    if (casePromo && item.name === casePromo.name) return acc;
+  const launchEligibleSub = cart.reduce((acc, item) => {
     if (!item.isMerch && item.pack === "10 Pack") return acc;
     return acc + item.unitPrice * item.qty;
   }, 0);
 
   const activePromoObj = activeDiscountCode ? LIVE_PROMOS[activeDiscountCode] : null;
-  if (launchActive && nonCaseSub > 0) {
+  if (launchActive && sub > 0) {
     pctDiscount = +(launchEligibleSub * 0.15).toFixed(2);
     if (activePromoObj && activePromoObj.type === "SHIPPING") {
       freeShipByCode = true;
     }
-
-  } else if (activePromoObj && (activePromoObj.minOrder <= 0 || nonCaseSub >= activePromoObj.minOrder)) {
+  } else if (activePromoObj && (activePromoObj.minOrder <= 0 || sub >= activePromoObj.minOrder)) {
     if (activePromoObj.type === "FF20") {
       const singlesSub = cart.reduce((acc, item) => (!item.isMerch && item.pack === "Single") ? acc + item.unitPrice * item.qty : acc, 0);
-      const merchSub = cart.reduce((acc, item) => (item.isMerch && !(casePromo && item.name === casePromo.name)) ? acc + item.unitPrice * item.qty : acc, 0);
+      const merchSub = cart.reduce((acc, item) => item.isMerch ? acc + item.unitPrice * item.qty : acc, 0);
       const packsSub = cart.reduce((acc, item) => (!item.isMerch && item.pack !== "Single") ? acc + item.unitPrice * item.qty : acc, 0);
       pctDiscount = +((singlesSub + merchSub) * 0.20 + packsSub * 0.10).toFixed(2);
     } else if (activePromoObj.type === "PERCENT") {
-      pctDiscount = +(nonCaseSub * (activePromoObj.value / 100)).toFixed(2);
+      pctDiscount = +(sub * (activePromoObj.value / 100)).toFixed(2);
     } else if (activePromoObj.type === "FIXED") {
-      pctDiscount = Math.min(nonCaseSub, +activePromoObj.value.toFixed(2));
+      pctDiscount = Math.min(sub, +activePromoObj.value.toFixed(2));
     } else if (activePromoObj.type === "SHIPPING") {
       freeShipByCode = true;
     }
   } else if (activeDiscountCode && !activePromoObj) {
     activeDiscountCode = "";
   }
+
   let rewardDiscount = 0;
-  const afterCouponSub = Math.max(0, +(nonCaseSub - pctDiscount).toFixed(2));
+  const afterCouponSub = Math.max(0, +(sub - pctDiscount).toFixed(2));
   if (activeRewardCode === "VIP25") rewardDiscount = Math.min(afterCouponSub, 25);
   else if (activeRewardCode === "VIP50") rewardDiscount = Math.min(afterCouponSub, 50);
   else if (activeRewardCode === "VIP100") rewardDiscount = Math.min(afterCouponSub, 100);
 
-  let caseDiscount = 0;
-  if (activeCaseCode && FREE_CASE_PROMOS[activeCaseCode]) {
-    const promo = FREE_CASE_PROMOS[activeCaseCode];
-    const hasCase = cart.find(item => item.name === promo.name && item.qty > 0);
-    const spendWithoutCase = hasCase
-      ? +(sub - promo.price - pctDiscount - rewardDiscount).toFixed(2)
-      : +(sub - pctDiscount - rewardDiscount).toFixed(2);
-    if (hasCase && spendWithoutCase >= promo.minSpend) {
-      caseDiscount = +promo.price.toFixed(2);
-    } else if (hasCase) {
-      cart = cart.filter(item => item.name !== promo.name);
-      activeCaseCode = "";
-      const msgEl = document.getElementById("coupon-msg");
-      if (msgEl) {
-        msgEl.style.display = "block";
-        msgEl.style.color = "#c62828";
-        msgEl.textContent = "Minimum $" + promo.minSpend + " spend no longer met — free " + promo.name + " removed.";
-      }
-      return calcTotals();
-    }
-  }
-
-  const discount = +(pctDiscount + rewardDiscount + caseDiscount).toFixed(2);
+  const discount = +(pctDiscount + rewardDiscount).toFixed(2);
   const discountedSub = Math.max(0, +(sub - discount).toFixed(2));
   const localPickup = isLocalPickupSelected();
-    const stateEl = document.getElementById("cust-state");
+  const stateEl = document.getElementById("cust-state");
   const stateCode = stateEl ? stateEl.value : "";
   const taxMap = (typeof STATE_TAX_RATES !== "undefined" && STATE_TAX_RATES) ? STATE_TAX_RATES : {};
   const taxRate = (!localPickup && stateCode && taxMap[stateCode]) ? taxMap[stateCode].rate : 0;
@@ -1177,7 +1097,8 @@ function calcTotals() {
   return { sub, discount, discountedSub, stateCode, taxRate, tax, ship, total, localPickup };
 }
 
- function renderCart() {
+
+function renderCart() {
   calcTotals();
   let qty = 0;
   const list = document.getElementById("cart-items");
@@ -1208,7 +1129,7 @@ function calcTotals() {
     });
   }
 
-    const t = calcTotals();
+  const t = calcTotals();
   document.getElementById("pill-count").textContent = qty;
   document.getElementById("pill-total").textContent = fmtExact(t.total);
   document.getElementById("drawer-sub").textContent = fmtExact(t.sub);
@@ -1237,13 +1158,7 @@ function calcTotals() {
     : (t.discountedSub >= shipMin
         ? "🎉 QUALIFIES FOR FREE SHIPPING!"
         : "Add " + fmt(shipMin - t.discountedSub) + " more for FREE SHIPPING ($10 flat under $100)");
-
-  try {
-    if (typeof checkCaseUnlockPopup === "function") checkCaseUnlockPopup(t.discountedSub);
-  } catch (e) {}
 }
-
-
 
 function toggleDrawer(open) {
   document.getElementById("drawer-overlay").style.display = open ? "block" : "none";
@@ -1259,6 +1174,7 @@ function setPay(method) {
   else if (method === "PayPal") btn.textContent = "SUBMIT & PAY WITH PAYPAL";
   else btn.textContent = "SUBMIT & REQUEST SQUARE INVOICE";
 }
+
 
 function buildSummary(orderNum) {
   const NL = String.fromCharCode(10);
@@ -1446,85 +1362,6 @@ function copyOrder() {
   navigator.clipboard.writeText(buildSummary(orderNum)).then(() => alert("Order summary copied to clipboard!"));
 }
 
-let dismissedCaseTier = 0;
-
-function closeCasePopup() {
-  const bd = document.getElementById("caseUnlockBd");
-  if (bd) bd.classList.remove("open");
-}
-
-function claimFreeCase(code) {
-  const promo = FREE_CASE_PROMOS[code];
-  if (!promo) return;
-  if (activeCaseCode && FREE_CASE_PROMOS[activeCaseCode]) {
-    const oldName = FREE_CASE_PROMOS[activeCaseCode].name;
-    cart = cart.filter(item => item.name !== oldName);
-  }
-  if (!cart.find(item => item.name === promo.name)) {
-    cart.push({
-      key: promo.name + " - Merchandise",
-      name: promo.name,
-      pack: "Merchandise",
-      isMerch: true,
-      unitPrice: promo.price,
-      qty: 1
-    });
-  }
-  activeCaseCode = code;
-  const msgEl = document.getElementById("coupon-msg");
-  if (msgEl) {
-    msgEl.style.display = "block";
-    msgEl.style.color = "#00838f";
-    msgEl.textContent = "🎁 Claimed FREE " + promo.name + " ($" + promo.price + " value)!";
-  }
-  closeCasePopup();
-  renderCart();
-}
-
-function checkCaseUnlockPopup(spend) {
-  const tier = spend >= 1000 ? 1000 : (spend >= 600 ? 600 : (spend >= 300 ? 300 : 0));
-  if (tier === 0) {
-    dismissedCaseTier = 0;
-    return;
-  }
-  const curMin = (activeCaseCode && FREE_CASE_PROMOS[activeCaseCode]) ? FREE_CASE_PROMOS[activeCaseCode].minSpend : 0;
-  if (curMin >= tier || dismissedCaseTier >= tier) return;
-
-  dismissedCaseTier = tier;
-  const desc = document.getElementById("casePopDesc");
-  const btns = document.getElementById("casePopBtns");
-  if (!desc || !btns) return;
-
-  btns.replaceChildren();
-  const options = tier === 1000 ? ["WONDER", "6THMAN"] : (tier === 600 ? ["TRAVELER"] : ["TINY"]);
-  desc.innerHTML = tier === 1000
-    ? "Your order is over <strong>$1,000</strong>! Choose which <strong>FREE</strong> case you want added to your order:"
-    : "Your order is over <strong>$" + tier + "</strong>! Tap below to add your <strong>FREE</strong> case to your order:";
-
-  options.forEach(code => {
-    const p = FREE_CASE_PROMOS[code];
-    const prod = PRODUCTS.find(x => x.name === p.name);
-    const card = document.createElement("div");
-    card.style.cssText = "background:#061d22;border:1px solid #164e63;border-radius:14px;padding:10px;display:flex;align-items:center;gap:12px;text-align:left;";
-    card.innerHTML =
-      (prod ? `<img src="${prod.img}" alt="${p.name}" style="width:54px;height:54px;object-fit:contain;background:#fff;border-radius:10px;padding:4px;flex-shrink:0;">` : "") +
-      `<div style="flex:1;min-width:0;">
-        <div style="font-size:13px;font-weight:900;color:#fff;">${p.name}</div>
-        <div style="font-size:11.5px;color:#5eead4;font-weight:800;margin-top:2px;"><span style="text-decoration:line-through;color:#94a3b8;">$${p.price}</span> FREE</div>
-      </div>`;
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "loy-apply-btn";
-    b.style.cssText = "width:auto;margin-top:0;padding:10px 14px;font-size:12px;flex-shrink:0;";
-    b.textContent = "CLAIM";
-    b.onclick = () => claimFreeCase(code);
-    card.appendChild(b);
-    btns.appendChild(card);
-  });
-
-  document.getElementById("caseUnlockBd").classList.add("open");
-}
-
 populateStates();
 renderCategories();
 renderCatalog();
@@ -1532,14 +1369,15 @@ renderCart();
 syncLiveCatalogStock();
 </script>
 
-  <!-- LABFX VIP Rewards Modal -->
+
+<!-- LABFX VIP Rewards Modal -->
   <div class="loy-modal-bd" id="loyModalBd" onclick="if(event.target===this)toggleLoyModal(false)">
     <div class="loy-modal">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
         <span style="color:#24d8d8;font-weight:900;font-size:16px;letter-spacing:0.5px;">⭐ LABFX REWARDS</span>
         <button type="button" onclick="toggleLoyModal(false)" style="background:none;border:none;color:#94a3b8;font-size:18px;cursor:pointer;">✕</button>
       </div>
-      <div style="font-size:12.5px;color:#94a3b8;margin-bottom:12px;">Earn <strong style="color:#fff;">5% back (1 point per $1 spent)</strong>. Redeem points for instant dollar rewards or free merch—stackable with promo codes & free cases!</div>
+      <div style="font-size:12.5px;color:#94a3b8;margin-bottom:12px;">Earn <strong style="color:#fff;">5% back (1 point per $1 spent)</strong>. Redeem points for instant dollar rewards, free merch, or cases—stackable with promo codes!</div>
 
       <div style="background:#061d22;border:1px solid #164e63;border-radius:14px;padding:12px;margin-bottom:12px;">
         <div style="display:flex;justify-content:space-between;align-items:baseline;">
@@ -1565,6 +1403,7 @@ syncLiveCatalogStock();
   </div>
 
     <script>
+
   (function() {
 const ORDERS_SYNC_URL = "https://script.google.com/macros/s/AKfycbyDWctlXTBKKnGsF8GwhAXMAGhYAG0-AHR1GwkO8n3fHW_FCOR1c5lOdmInz9MTShB4/exec";
     const EMAIL_KEY = "labfx_rewards_email_v3";
@@ -1677,21 +1516,22 @@ window.logOrderToRewardsSheet = async function(orderPayload) {
       if (msgEl) {
         msgEl.style.display = "block";
         msgEl.style.color = "#0d9488";
-        msgEl.textContent = "⭐ Reward " + code + " (" + label + ") applied! (Stacks with promo codes & free cases.)";
+        msgEl.textContent = "⭐ Reward " + code + " (" + label + ") applied! (Stacks with promo codes.)";
       }
       if (typeof renderCart === "function") renderCart();
       syncRewardsUI();
       toggleLoyModal(false);
     };
+
     const MERCH_REWARDS = [
       { code: "REWARD_TINY",     name: "LFX TINY CASE",                    pts: 300 },
       { code: "REWARD_TOWEL",    name: "LFX PREP TOWEL",                   pts: 300 },
       { code: "REWARD_SHAKER",   name: "LFX SHAKER BOTTLE",                pts: 500 },
-      { code: "REWARD_TRAVELER", name: "LFX TRAVELER CASE",                pts: 600 },
+      { code: "REWARD_TRAVELER", name: "LFX TRAVELER CASE",                pts: 1000 },
       { code: "REWARD_WRAPS",    name: "LFX WRIST WRAPS",                  pts: 700 },
       { code: "REWARD_HAT",      name: "LFX TRUCKER HAT",                  pts: 750 },
-      { code: "REWARD_ALLIN",    name: "LFX ALL-IN WONDER CASE",           pts: 1000 },
-      { code: "REWARD_6THMAN",   name: "LFX ALL-IN WONDER SIXTH MAN CASE", pts: 1000 },
+      { code: "REWARD_ALLIN",    name: "LFX ALL-IN WONDER CASE",           pts: 1500 },
+      { code: "REWARD_6THMAN",   name: "LFX ALL-IN WONDER SIXTH MAN CASE", pts: 1500 },
       { code: "REWARD_DUFFLE",   name: "LFX DUFFLE BAG",                   pts: 2500 },
       { code: "REWARD_BACKPACK", name: "LFX BACKPACK",                     pts: 2500 }
     ];
