@@ -689,14 +689,17 @@ async function syncRewardsConfig() {
         Object.keys(data.merch).forEach(itemName => {
           const pts = Number(data.merch[itemName]) || 0;
           if (pts <= 0) return;
-          if (MERCH_REWARD_LOOKUP[itemName]) {
-            MERCH_REWARD_LOOKUP[itemName].pts = pts;
-          } else {
-            MERCH_REWARD_LOOKUP[itemName] = {
-              code: "REWARD_" + itemName.replace(/[^A-Z0-9]/g, "_"),
-              pts: pts
-            };
-          }
+          const cleanBase = itemName.replace(/^Z[A-Z0-9]+\s*-\s*/i, "").trim();
+          [itemName, cleanBase].forEach(vName => {
+            if (MERCH_REWARD_LOOKUP[vName]) {
+              MERCH_REWARD_LOOKUP[vName].pts = pts;
+            } else {
+              MERCH_REWARD_LOOKUP[vName] = {
+                code: "REWARD_" + cleanBase.replace(/[^A-Z0-9]/g, "_"),
+                pts: pts
+              };
+            }
+          });
         });
       }
       if (typeof renderCatalog === "function") renderCatalog();
@@ -705,6 +708,7 @@ async function syncRewardsConfig() {
     }
   } catch (e) {}
 }
+
 syncRewardsConfig();
 setInterval(syncRewardsConfig, 30000);
 
@@ -853,7 +857,7 @@ function renderCatalog() {
         });
         top.appendChild(sizeRow);
 
-        const cleanMerchName = String(p.name || "").trim().toUpperCase();
+        const cleanMerchName = String(p.name || "").trim().toUpperCase().replace(/^Z[A-Z0-9]+\s*-\s*/, "");
         const ptsReward = MERCH_REWARD_LOOKUP[cleanMerchName];
         if (ptsReward) {
           const isRedeemed = (typeof activeMerchReward !== "undefined" && activeMerchReward && activeMerchReward.code === ptsReward.code);
@@ -894,15 +898,19 @@ function renderCatalog() {
         }
       }
 
-  } else {
-      const cleanMerchName = String(p.name || "").trim().toUpperCase();
+     } else {
+      const cleanMerchName = String(p.name || "").trim().toUpperCase().replace(/^Z[A-Z0-9]+\s*-\s*/, "");
       const ptsReward = MERCH_REWARD_LOOKUP[cleanMerchName]
         || (cleanMerchName.includes("SHAKER") ? { code: "REWARD_SHAKER", pts: 500 } : null)
         || (cleanMerchName.includes("TOWEL") ? { code: "REWARD_TOWEL", pts: 300 } : null)
-        || (cleanMerchName.includes("WRIST") ? { code: "REWARD_WRAPS", pts: 700 } : null)
+        || (cleanMerchName.includes("WRIST") ? { code: "REWARD_WRAPS", pts: 1000 } : null)
         || (cleanMerchName.includes("HAT") ? { code: "REWARD_HAT", pts: 750 } : null)
         || (cleanMerchName.includes("DUFFLE") ? { code: "REWARD_DUFFLE", pts: 2500 } : null)
-        || (cleanMerchName.includes("BACKPACK") ? { code: "REWARD_BACKPACK", pts: 2500 } : null);
+        || (cleanMerchName.includes("BACKPACK") ? { code: "REWARD_BACKPACK", pts: 2500 } : null)
+        || (cleanMerchName.includes("TINY CASE") ? (MERCH_REWARD_LOOKUP["LFX TINY CASE"] || { code: "REWARD_TINY", pts: 300 }) : null)
+        || (cleanMerchName.includes("TRAVELER CASE") ? (MERCH_REWARD_LOOKUP["LFX TRAVELER CASE"] || { code: "REWARD_TRAVELER", pts: 1000 }) : null)
+        || (cleanMerchName.includes("SIXTH MAN") ? (MERCH_REWARD_LOOKUP["LFX ALL-IN WONDER SIXTH MAN CASE"] || { code: "REWARD_6THMAN", pts: 1500 }) : null)
+        || (cleanMerchName.includes("ALL-IN WONDER") ? (MERCH_REWARD_LOOKUP["LFX ALL-IN WONDER CASE"] || { code: "REWARD_ALLIN", pts: 1500 }) : null);
 
       const colCount = 1 + (ptsReward ? 1 : 0);
       const packRow = el("div", "pack-row");
