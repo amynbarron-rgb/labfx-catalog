@@ -500,34 +500,51 @@ async function syncLiveCatalogStock() {
     const data = await res.json();
     if (!data || !data.ok || !Array.isArray(data.items)) return;
 
+    const invBySku = {};
     const invByFullKey = {};
     const invByNameOnly = {};
+    const matchedSheetIds = new Set();
 
     data.items.forEach(inv => {
+      const skuKey = String(inv.sku || "").trim().toUpperCase();
       const entry = {
+        id: inv.id,
+        sku: String(inv.sku || "").trim(),
+        name: String(inv.name || "").trim(),
+        strength: String(inv.strength || "").trim(),
+        cat: String(inv.cat || "").trim(),
+        img: String(inv.img || "").trim(),
         stock: Math.max(0, Number(inv.stock) || 0),
         retailPrice: Number(inv.retailPrice) || 0,
         description: String(inv.description || "").trim()
       };
-      const fullKey = normProductKey(inv.name, inv.strength);
-      const nameKey = normProductKey(inv.name, "");
+      if (skuKey) invBySku[skuKey] = entry;
+      const fullKey = normProductKey(entry.name, entry.strength);
+      const nameKey = normProductKey(entry.name, "");
       invByFullKey[fullKey] = entry;
       if (invByNameOnly[nameKey] === undefined) invByNameOnly[nameKey] = entry;
     });
 
     PRODUCTS.forEach(p => {
+      const pSkuKey = String(p.sku || "").trim().toUpperCase();
       const fullKey = normProductKey(p.name, p.dose);
       const nameKey = normProductKey(p.name, "");
-      const match = invByFullKey[fullKey] || invByNameOnly[nameKey];
+      const match = (pSkuKey && invBySku[pSkuKey]) || invByFullKey[fullKey] || invByNameOnly[nameKey];
+
       if (match) {
+        matchedSheetIds.add(match.id);
+        if (match.sku) p.sku = match.sku;
+        if (match.name) p.name = match.name;
+        if (match.strength !== undefined) p.dose = match.strength;
+        if (match.cat) {
+          p.cat = match.cat;
+          p.isMerch = (match.cat.toLowerCase() === "merchandise");
+        }
+        if (match.img) p.img = match.img;
         p.liveStock = match.stock;
         p.outOfStock = (p.liveStock <= 0);
-        if (match.retailPrice > 0) {
-          p.price = match.retailPrice;
-        }
-        if (match.description) {
-          p.liveDesc = match.description;
-        }
+        if (match.retailPrice > 0) p.price = match.retailPrice;
+        if (match.description) p.liveDesc = match.description;
       }
 
       if (Array.isArray(p.colors) && p.colors.length > 0) {
@@ -545,6 +562,7 @@ async function syncLiveCatalogStock() {
               const csKey = normProductKey(`${p.name} (${c.label} - ${sz})`, "");
               const csMatch = invByNameOnly[csKey];
               if (csMatch) {
+                matchedSheetIds.add(csMatch.id);
                 foundAnySize = true;
                 c.sizeStock[sz] = csMatch.stock;
                 colorSizeTotal += Math.max(0, csMatch.stock);
@@ -564,6 +582,7 @@ async function syncLiveCatalogStock() {
             const cKey = normProductKey(`${p.name} (${c.label})`, "");
             const cMatch = invByNameOnly[cKey];
             if (cMatch) {
+              matchedSheetIds.add(cMatch.id);
               foundAnyColor = true;
               c.liveStock = cMatch.stock;
               totalColorStock += Math.max(0, cMatch.stock);
@@ -580,6 +599,32 @@ async function syncLiveCatalogStock() {
       }
     });
 
+    // Auto-add any brand-new products from the Google Sheet that have a Retail Price > 0
+    data.items.forEach(inv => {
+      if (matchedSheetIds.has(inv.id)) return;
+      const rPrice = Number(inv.retailPrice) || 0;
+      const rName = String(inv.name || "").trim();
+      if (!rName || rPrice <= 0) return;
+
+      // Skip apparel color/size sub-rows like "LFX CLASSIC TEE (Black - L)"
+      if (/\([^)]+\)\s*$/.test(rName)) return;
+
+      const rCat = String(inv.cat || "Uncategorized").trim();
+      const rStock = Math.max(0, Number(inv.stock) || 0);
+      PRODUCTS.push({
+        sku: String(inv.sku || "").trim(),
+        name: rName,
+        dose: String(inv.strength || "").trim(),
+        cat: rCat,
+        price: rPrice,
+        isMerch: (rCat.toLowerCase() === "merchandise"),
+        img: String(inv.img || "").trim(),
+        liveStock: rStock,
+        outOfStock: (rStock <= 0),
+        liveDesc: String(inv.description || "").trim(),
+        coa: ""
+      });
+    });
 
     renderCatalog();
   } catch (e) {}
