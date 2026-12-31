@@ -500,9 +500,17 @@ async function syncLiveCatalogStock() {
     const data = await res.json();
     if (!data || !data.ok || !Array.isArray(data.items)) return;
 
+    const getImgFile = (url) => {
+      const clean = String(url || "").split("?")[0].trim();
+      const parts = clean.split("/");
+      return (parts[parts.length - 1] || "").toUpperCase();
+    };
+
+    const invById = {};
     const invBySku = {};
     const invByFullKey = {};
     const invByNameOnly = {};
+    const invByImgFile = {};
     const matchedSheetIds = new Set();
 
     data.items.forEach(inv => {
@@ -518,26 +526,38 @@ async function syncLiveCatalogStock() {
         retailPrice: Number(inv.retailPrice) || 0,
         description: String(inv.description || "").trim()
       };
+      if (entry.id != null) invById[String(entry.id)] = entry;
       if (skuKey) invBySku[skuKey] = entry;
       const fullKey = normProductKey(entry.name, entry.strength);
       const nameKey = normProductKey(entry.name, "");
       invByFullKey[fullKey] = entry;
       if (invByNameOnly[nameKey] === undefined) invByNameOnly[nameKey] = entry;
+      const imgFile = getImgFile(entry.img);
+      if (imgFile && !invByImgFile[imgFile]) invByImgFile[imgFile] = entry;
     });
 
-    PRODUCTS.forEach(p => {
-      p._matchedSheet = false;
+    PRODUCTS.forEach((p, idx) => {
       const pSkuKey = String(p.sku || "").trim().toUpperCase();
+      const baseName = String(p.name || "").replace(/\s*\([^)]*\)\s*/g, " ").trim();
       const fullKey = normProductKey(p.name, p.dose);
+      const baseFullKey = normProductKey(baseName, p.dose);
       const nameKey = normProductKey(p.name, "");
-      const match = (pSkuKey && invBySku[pSkuKey]) || invByFullKey[fullKey] || invByNameOnly[nameKey];
+      const baseNameKey = normProductKey(baseName, "");
+      const pImgFile = getImgFile(p.img);
+
+      const match = (pSkuKey && invBySku[pSkuKey])
+        || invByFullKey[fullKey]
+        || invByFullKey[baseFullKey]
+        || invByNameOnly[nameKey]
+        || invByNameOnly[baseNameKey]
+        || (pImgFile && invByImgFile[pImgFile])
+        || (!p.isMerch ? invById[String(p.id || (idx + 1))] : null);
 
       if (match) {
-        p._matchedSheet = true;
         matchedSheetIds.add(match.id);
         if (match.sku) p.sku = match.sku;
         if (match.name) p.name = match.name;
-        if (match.strength !== undefined) p.dose = match.strength;
+        if (match.strength) p.dose = match.strength;
         if (match.cat) {
           p.cat = match.cat;
           p.isMerch = (match.cat.toLowerCase() === "merchandise");
@@ -595,28 +615,18 @@ async function syncLiveCatalogStock() {
         });
 
         if (foundAnyColor) {
-          p._matchedSheet = true;
           p.liveStock = totalColorStock;
           p.outOfStock = (totalColorStock <= 0);
         }
       }
     });
 
-    // Remove any hardcoded PRODUCTS entries that were renamed or deleted on the Google Sheet
-    for (let i = PRODUCTS.length - 1; i >= 0; i--) {
-      if (!PRODUCTS[i]._matchedSheet) {
-        PRODUCTS.splice(i, 1);
-      }
-    }
-
-    // Add any renamed or brand-new products from the Google Sheet that have a Retail Price > 0
+    // Add any brand-new products from the Google Sheet that have a Retail Price > 0
     data.items.forEach(inv => {
       if (matchedSheetIds.has(inv.id)) return;
       const rPrice = Number(inv.retailPrice) || 0;
       const rName = String(inv.name || "").trim();
       if (!rName || rPrice <= 0) return;
-
-      // Skip apparel color/size sub-rows like "LFX CLASSIC TEE (Black - L)"
       if (/\([^)]+\)\s*$/.test(rName)) return;
 
       const rCat = String(inv.cat || "Uncategorized").trim();
@@ -646,6 +656,7 @@ async function syncLiveCatalogStock() {
     renderCatalog();
   } catch (e) {}
 }
+
 
 const MERCH_REWARD_LOOKUP = {
   "LFX TINY CASE":                  { code: "REWARD_TINY",     pts: 300 },
