@@ -657,6 +657,11 @@ async function syncLiveCatalogStock() {
   } catch (e) {}
 }
 
+let LIVE_REWARD_TIERS = [
+  { code: "VIP25",  pts: 500,  dollarOff: 25 },
+  { code: "VIP50",  pts: 1000, dollarOff: 50 },
+  { code: "VIP100", pts: 2000, dollarOff: 100 }
+];
 
 const MERCH_REWARD_LOOKUP = {
   "LFX TINY CASE":                  { code: "REWARD_TINY",     pts: 300 },
@@ -665,12 +670,43 @@ const MERCH_REWARD_LOOKUP = {
   "LFX TRAVELER CASE":              { code: "REWARD_TRAVELER", pts: 1000 },
   "LFX WRIST WRAPS":                { code: "REWARD_WRAPS",    pts: 1000 },
   "LFX TRUCKER HAT":                { code: "REWARD_HAT",      pts: 750 },
-  "LFX CLASSIC TEE":                { code: "REWARD_TEE",      pts: 800 }, // Adjust pts if desired
+  "LFX CLASSIC TEE":                { code: "REWARD_TEE",      pts: 800 },
   "LFX ALL-IN WONDER CASE":         { code: "REWARD_ALLIN",    pts: 1500 },
   "LFX ALL-IN WONDER SIXTH MAN CASE": { code: "REWARD_6THMAN", pts: 1500 },
   "LFX DUFFLE BAG":                 { code: "REWARD_DUFFLE",   pts: 2500 },
   "LFX BACKPACK":                   { code: "REWARD_BACKPACK", pts: 2500 }
 };
+
+async function syncRewardsConfig() {
+  try {
+    const res = await fetch(PROMOS_SYNC_URL + "?action=rewardsConfig&t=" + Date.now());
+    const data = await res.json();
+    if (data && data.ok) {
+      if (Array.isArray(data.tiers) && data.tiers.length > 0) {
+        LIVE_REWARD_TIERS = data.tiers;
+      }
+      if (data.merch && typeof data.merch === "object") {
+        Object.keys(data.merch).forEach(itemName => {
+          const pts = Number(data.merch[itemName]) || 0;
+          if (pts <= 0) return;
+          if (MERCH_REWARD_LOOKUP[itemName]) {
+            MERCH_REWARD_LOOKUP[itemName].pts = pts;
+          } else {
+            MERCH_REWARD_LOOKUP[itemName] = {
+              code: "REWARD_" + itemName.replace(/[^A-Z0-9]/g, "_"),
+              pts: pts
+            };
+          }
+        });
+      }
+      if (typeof renderCatalog === "function") renderCatalog();
+      if (typeof renderRewardsOptions === "function") renderRewardsOptions();
+      if (typeof renderCart === "function") renderCart();
+    }
+  } catch (e) {}
+}
+syncRewardsConfig();
+setInterval(syncRewardsConfig, 30000);
 
 const selectedColors = {};
 const selectedSizes = {};
@@ -1071,15 +1107,24 @@ function applyCoupon() {
       msgEl.textContent = "Code " + input + " requires $" + sheetPromo.minOrder + "+ in cart.";
       return;
     }
+    const custEmailEl = document.getElementById("cust-email");
+    const custEmail = custEmailEl ? custEmailEl.value.trim().toLowerCase() : "";
+    if (sheetPromo.perCustomer && custEmail && Array.isArray(sheetPromo.usedEmails) && sheetPromo.usedEmails.includes(custEmail)) {
+      msgEl.style.display = "block";
+      msgEl.style.color = "#c62828";
+      msgEl.textContent = "Code " + input + " is limited to 1 use per customer.";
+      return;
+    }
     activeDiscountCode = input;
     msgEl.style.display = "block";
     msgEl.style.color = "#00838f";
+    const stackNote = sheetPromo.stackable ? " (stacks with Launch 15%!)" : "";
     if (sheetPromo.type === "FF20") {
-      msgEl.textContent = "✓ FF20 applied: 20% off Single vials & Merch, 10% off 3, 6 & 10 Packs!";
+      msgEl.textContent = "✓ FF20 applied: 20% off Single vials & Merch, 10% off 3, 6 & 10 Packs!" + stackNote;
     } else if (sheetPromo.type === "PERCENT") {
-      msgEl.textContent = "✓ " + input + " applied: " + sheetPromo.value + "% off your order!";
+      msgEl.textContent = "✓ " + input + " applied: " + sheetPromo.value + "% off your order!" + stackNote;
     } else if (sheetPromo.type === "FIXED") {
-      msgEl.textContent = "✓ " + input + " applied: $" + sheetPromo.value + " off your order!";
+      msgEl.textContent = "✓ " + input + " applied: $" + sheetPromo.value + " off your order!" + stackNote;
     } else if (sheetPromo.type === "SHIPPING") {
       msgEl.textContent = "✓ " + input + " applied: FREE Shipping!";
     }
@@ -1090,6 +1135,7 @@ function applyCoupon() {
   }
   renderCart();
 }
+
 
 function isLocalPickupSelected() {
   if (!cart.length) return false;
@@ -1125,22 +1171,29 @@ function calcTotals() {
     return acc + item.unitPrice * item.qty;
   }, 0);
 
-  const activePromoObj = activeDiscountCode ? LIVE_PROMOS[activeDiscountCode] : null;
-  if (launchActive && sub > 0) {
-    pctDiscount = +(launchEligibleSub * 0.15).toFixed(2);
-    if (activePromoObj && activePromoObj.type === "SHIPPING") {
-      freeShipByCode = true;
-    }
-  } else if (activePromoObj && (activePromoObj.minOrder <= 0 || sub >= activePromoObj.minOrder)) {
+  let activePromoObj = activeDiscountCode ? LIVE_PROMOS[activeDiscountCode] : null;
+  const custEmailVal = (document.getElementById("cust-email")?.value || "").trim().toLowerCase();
+  if (activePromoObj && activePromoObj.perCustomer && custEmailVal && Array.isArray(activePromoObj.usedEmails) && activePromoObj.usedEmails.includes(custEmailVal)) {
+    activeDiscountCode = "";
+    activePromoObj = null;
+  }
+
+  const launchDiscount = (launchActive && sub > 0) ? +(launchEligibleSub * 0.15).toFixed(2) : 0;
+  let codeDiscount = 0;
+
+  if (activePromoObj && (activePromoObj.minOrder <= 0 || sub >= activePromoObj.minOrder)) {
+    const baseSub = activePromoObj.stackable ? Math.max(0, +(sub - launchDiscount).toFixed(2)) : sub;
+
     if (activePromoObj.type === "FF20") {
       const singlesSub = cart.reduce((acc, item) => (!item.isMerch && item.pack === "Single") ? acc + item.unitPrice * item.qty : acc, 0);
       const merchSub = cart.reduce((acc, item) => item.isMerch ? acc + item.unitPrice * item.qty : acc, 0);
       const packsSub = cart.reduce((acc, item) => (!item.isMerch && item.pack !== "Single") ? acc + item.unitPrice * item.qty : acc, 0);
-      pctDiscount = +((singlesSub + merchSub) * 0.20 + packsSub * 0.10).toFixed(2);
+      const rawFF20 = (singlesSub + merchSub) * 0.20 + packsSub * 0.10;
+      codeDiscount = activePromoObj.stackable ? +(rawFF20 * 0.85).toFixed(2) : +rawFF20.toFixed(2);
     } else if (activePromoObj.type === "PERCENT") {
-      pctDiscount = +(sub * (activePromoObj.value / 100)).toFixed(2);
+      codeDiscount = +(baseSub * (activePromoObj.value / 100)).toFixed(2);
     } else if (activePromoObj.type === "FIXED") {
-      pctDiscount = Math.min(sub, +activePromoObj.value.toFixed(2));
+      codeDiscount = Math.min(baseSub, +activePromoObj.value.toFixed(2));
     } else if (activePromoObj.type === "SHIPPING") {
       freeShipByCode = true;
     }
@@ -1148,11 +1201,20 @@ function calcTotals() {
     activeDiscountCode = "";
   }
 
-  let rewardDiscount = 0;
+  if (activePromoObj && activePromoObj.stackable) {
+    pctDiscount = Math.min(sub, +(launchDiscount + codeDiscount).toFixed(2));
+  } else {
+    pctDiscount = Math.max(launchDiscount, codeDiscount);
+  }
+
+   let rewardDiscount = 0;
   const afterCouponSub = Math.max(0, +(sub - pctDiscount).toFixed(2));
-  if (activeRewardCode === "VIP25") rewardDiscount = Math.min(afterCouponSub, 25);
-  else if (activeRewardCode === "VIP50") rewardDiscount = Math.min(afterCouponSub, 50);
-  else if (activeRewardCode === "VIP100") rewardDiscount = Math.min(afterCouponSub, 100);
+  const activeTierObj = (typeof LIVE_REWARD_TIERS !== "undefined" && Array.isArray(LIVE_REWARD_TIERS))
+    ? LIVE_REWARD_TIERS.find(t => t.code === activeRewardCode)
+    : null;
+  if (activeTierObj && activeTierObj.dollarOff > 0) {
+    rewardDiscount = Math.min(afterCouponSub, +activeTierObj.dollarOff.toFixed(2));
+  }
 
   const discount = +(pctDiscount + rewardDiscount).toFixed(2);
   const discountedSub = Math.max(0, +(sub - discount).toFixed(2));
@@ -1476,22 +1538,34 @@ syncLiveCatalogStock();
 
     <script>
 
-  (function() {
-const ORDERS_SYNC_URL = "https://script.google.com/macros/s/AKfycbyDWctlXTBKKnGsF8GwhAXMAGhYAG0-AHR1GwkO8n3fHW_FCOR1c5lOdmInz9MTShB4/exec";
+   (function() {
+    const ORDERS_SYNC_URL = "https://script.google.com/macros/s/AKfycbyDWctlXTBKKnGsF8GwhAXMAGhYAG0-AHR1GwkO8n3fHW_FCOR1c5lOdmInz9MTShB4/exec";
     const EMAIL_KEY = "labfx_rewards_email_v3";
     const PTS_KEY = "labfx_rewards_pts_v3";
     const PEND_KEY = "labfx_rewards_pend_v3";
-    const TIERS = [
-      { code: "VIP25", name: "Tier 1 Reward", minPts: 500,  off: 25, label: "$25 OFF" },
-      { code: "VIP50", name: "Tier 2 Reward", minPts: 1000, off: 50, label: "$50 OFF" },
-      { code: "VIP100", name: "Tier 3 Reward", minPts: 2000, off: 100, label: "$100 OFF" }
-    ];
+
+    function getLiveTiers() {
+      const src = (typeof LIVE_REWARD_TIERS !== "undefined" && Array.isArray(LIVE_REWARD_TIERS) && LIVE_REWARD_TIERS.length)
+        ? LIVE_REWARD_TIERS
+        : [
+            { code: "VIP25",  pts: 500,  dollarOff: 25 },
+            { code: "VIP50",  pts: 1000, dollarOff: 50 },
+            { code: "VIP100", pts: 2000, dollarOff: 100 }
+          ];
+      return src.map((t, idx) => ({
+        code: t.code,
+        name: "Tier " + (idx + 1) + " Reward",
+        minPts: Number(t.pts) || 0,
+        off: Number(t.dollarOff) || 0,
+        label: "$" + (Number(t.dollarOff) || 0) + " OFF"
+      }));
+    }
 
     function getPts() { return Math.max(0, Math.floor(Number(localStorage.getItem(PTS_KEY)) || 0)); }
     function getPendingPts() { return Math.max(0, Math.floor(Number(localStorage.getItem(PEND_KEY)) || 0)); }
     function getBestUnlockedTier(pts) {
       let best = null;
-      for (const t of TIERS) { if (pts >= t.minPts) best = t; }
+      for (const t of getLiveTiers()) { if (pts >= t.minPts) best = t; }
       return best;
     }
 
@@ -1513,15 +1587,16 @@ const ORDERS_SYNC_URL = "https://script.google.com/macros/s/AKfycbyDWctlXTBKKnGs
           localStorage.setItem(PTS_KEY, String(Math.max(0, Math.floor(Number(data.pts) || 0))));
           localStorage.setItem(PEND_KEY, String(Math.max(0, Math.floor(Number(data.pendingPts) || 0))));
           syncRewardsUI();
-               }
-       } catch (err) {}
-};
+        }
+      } catch (err) {}
+    };
+
 
 window.logOrderToRewardsSheet = async function(orderPayload) {
 
       const email = String(orderPayload.email || "").trim().toLowerCase();
       if (email) localStorage.setItem(EMAIL_KEY, email);
-      const usedTier = TIERS.find(t => t.code === orderPayload.usedCode);
+      const usedTier = getLiveTiers().find(t => t.code === orderPayload.usedCode);
       const spentPts = (usedTier ? usedTier.minPts : 0) + (Number(orderPayload.merchPts) || 0);
 
       const params = new URLSearchParams({
@@ -1576,7 +1651,7 @@ window.logOrderToRewardsSheet = async function(orderPayload) {
         syncRewardsUI();
         return;
       }
-      const tier = TIERS.find(t => t.code === code);
+      const tier = getLiveTiers().find(t => t.code === code);
       const merchSpent = (typeof activeMerchReward !== "undefined" && activeMerchReward) ? activeMerchReward.pts : 0;
       const availForTier = Math.max(0, getPts() - merchSpent);
       if (tier && availForTier < tier.minPts) {
@@ -1602,21 +1677,36 @@ window.logOrderToRewardsSheet = async function(orderPayload) {
       { code: "REWARD_TRAVELER", name: "LFX TRAVELER CASE",                pts: 1000 },
       { code: "REWARD_WRAPS",    name: "LFX WRIST WRAPS",                  pts: 700 },
       { code: "REWARD_HAT",      name: "LFX TRUCKER HAT",                  pts: 750 },
+      { code: "REWARD_TEE",      name: "LFX CLASSIC TEE",                  pts: 800 },
       { code: "REWARD_ALLIN",    name: "LFX ALL-IN WONDER CASE",           pts: 1500 },
       { code: "REWARD_6THMAN",   name: "LFX ALL-IN WONDER SIXTH MAN CASE", pts: 1500 },
       { code: "REWARD_DUFFLE",   name: "LFX DUFFLE BAG",                   pts: 2500 },
       { code: "REWARD_BACKPACK", name: "LFX BACKPACK",                     pts: 2500 }
     ];
 
+    function getLiveMerchRewards() {
+      const lookup = (typeof MERCH_REWARD_LOOKUP !== "undefined" && MERCH_REWARD_LOOKUP) ? MERCH_REWARD_LOOKUP : {};
+      const list = MERCH_REWARDS.map(m => {
+        const liveEntry = lookup[m.name];
+        return liveEntry ? { code: m.code, name: m.name, pts: Number(liveEntry.pts) || m.pts } : m;
+      });
+      Object.keys(lookup).forEach(name => {
+        if (!list.some(m => m.name === name)) {
+          list.push({ code: lookup[name].code, name: name, pts: Number(lookup[name].pts) || 0 });
+        }
+      });
+      return list.filter(m => m.pts > 0);
+    }
+
     function getRemainingPts() {
-      const tierObj = TIERS.find(t => t.code === (typeof activeRewardCode !== "undefined" ? activeRewardCode : ""));
+      const tierObj = getLiveTiers().find(t => t.code === (typeof activeRewardCode !== "undefined" ? activeRewardCode : ""));
       const tierSpent = tierObj ? tierObj.minPts : 0;
       const merchSpent = (typeof activeMerchReward !== "undefined" && activeMerchReward) ? activeMerchReward.pts : 0;
       return Math.max(0, getPts() - tierSpent - merchSpent);
     }
 
     window.redeemMerchReward = function(code) {
-      const item = MERCH_REWARDS.find(m => m.code === code);
+      const item = getLiveMerchRewards().find(m => m.code === code);
       if (!item) return;
       if (typeof activeMerchReward !== "undefined" && activeMerchReward && typeof cart !== "undefined") {
         cart = cart.filter(c => c.key !== "REWARD_MERCH_" + activeMerchReward.code);
@@ -1638,6 +1728,7 @@ window.logOrderToRewardsSheet = async function(orderPayload) {
       if (typeof renderCart === "function") renderCart();
       syncRewardsUI();
     };
+
 
        function mountTopPill() {
       if (document.getElementById("loyTopPill")) return;
@@ -1685,19 +1776,20 @@ window.logOrderToRewardsSheet = async function(orderPayload) {
       container.insertBefore(card, row || couponInp);
     }
 
-    window.syncRewardsUI = function() {
+       window.syncRewardsUI = function() {
       mountTopPill();
       mountCartCard();
 
-           const pts = getPts();
+      const liveTiers = getLiveTiers();
+      const topTierLabel = liveTiers.length ? liveTiers[liveTiers.length - 1].label : "$100 OFF";
+      const pts = getPts();
       const merchSpent = (typeof activeMerchReward !== "undefined" && activeMerchReward) ? activeMerchReward.pts : 0;
       const availForTier = Math.max(0, pts - merchSpent);
       const pend = getPendingPts();
       const unlocked = getBestUnlockedTier(availForTier);
-      const nextTier = TIERS.find(t => availForTier < t.minPts) || null;
+      const nextTier = liveTiers.find(t => availForTier < t.minPts) || null;
       const totals = (typeof calcTotals === "function") ? calcTotals() : { discountedSub: 0 };
       const earnPts = Math.floor(totals.discountedSub || 0);
-
 
       const topPts = document.getElementById("loyTopPts");
       if (topPts) topPts.textContent = pts.toLocaleString() + " pts";
@@ -1725,13 +1817,13 @@ window.logOrderToRewardsSheet = async function(orderPayload) {
           mNext.textContent = (nextTier.minPts - pts).toLocaleString() + " more pts to unlock " + nextTier.label;
         } else {
           mFill.style.width = "100%";
-          mNext.textContent = "Top Reward Unlocked! ($100 OFF)";
+          mNext.textContent = "Top Reward Unlocked! (" + topTierLabel + ")";
         }
       }
 
       const listEl = document.getElementById("loyTiersList");
       if (listEl) {
-        listEl.innerHTML = TIERS.map(t => {
+        listEl.innerHTML = liveTiers.map(t => {
           const isUnl = pts >= t.minPts;
           return `<div class="loy-tier-row ${isUnl ? "unlocked" : ""}">
             <span><strong>${t.minPts.toLocaleString()} pts</strong></span>
@@ -1740,7 +1832,7 @@ window.logOrderToRewardsSheet = async function(orderPayload) {
         }).join("");
       }
 
-           const unlockedTiers = TIERS.filter(t => availForTier >= t.minPts);
+      const unlockedTiers = liveTiers.filter(t => availForTier >= t.minPts);
 
       const actEl = document.getElementById("loyModalAction");
       if (actEl) {
@@ -1787,6 +1879,7 @@ window.logOrderToRewardsSheet = async function(orderPayload) {
 
 
     };
+    window.renderRewardsOptions = syncRewardsUI;
 
     if (typeof window.renderCart === "function") {
       const origRender = window.renderCart;
