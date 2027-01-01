@@ -569,10 +569,11 @@ async function syncLiveCatalogStock() {
         if (match.description) p.liveDesc = match.description;
       }
 
-      if (Array.isArray(p.colors) && p.colors.length > 0) {
+           if (Array.isArray(p.colors) && p.colors.length > 0) {
         let totalColorStock = 0;
         let foundAnyColor = false;
         const hasSizes = Array.isArray(p.sizes) && p.sizes.length > 0;
+        const cleanBaseName = String(p.name || "").replace(/^Z[A-Z0-9]+\s*-\s*/i, "").trim();
 
         p.colors.forEach(c => {
           if (hasSizes) {
@@ -582,7 +583,9 @@ async function syncLiveCatalogStock() {
 
             p.sizes.forEach(sz => {
               const csKey = normProductKey(`${p.name} (${c.label} - ${sz})`, "");
-              const csMatch = invByNameOnly[csKey];
+              const csKeyPrefixed = normProductKey(`ZTEE - ${cleanBaseName} (${c.label} - ${sz})`, "");
+              const csKeyClean = normProductKey(`${cleanBaseName} (${c.label} - ${sz})`, "");
+              const csMatch = invByNameOnly[csKey] || invByNameOnly[csKeyPrefixed] || invByNameOnly[csKeyClean];
               if (csMatch) {
                 matchedSheetIds.add(csMatch.id);
                 foundAnySize = true;
@@ -600,6 +603,7 @@ async function syncLiveCatalogStock() {
               c.liveStock = colorSizeTotal;
               totalColorStock += colorSizeTotal;
             }
+
           } else {
             const cKey = normProductKey(`${p.name} (${c.label})`, "");
             const cMatch = invByNameOnly[cKey];
