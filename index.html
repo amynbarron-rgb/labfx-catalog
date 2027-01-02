@@ -556,7 +556,7 @@ async function syncLiveCatalogStock() {
       if (match) {
         matchedSheetIds.add(match.id);
         if (match.sku) p.sku = match.sku;
-        if (match.name) p.name = match.name;
+        if (match.name) p.name = Array.isArray(p.sizes) && p.sizes.length ? match.name.replace(/\s*\([^)]*\)\s*$/, "").trim() : match.name;
         if (match.strength) p.dose = match.strength;
         if (match.cat) {
           p.cat = match.cat;
@@ -573,7 +573,8 @@ async function syncLiveCatalogStock() {
         let totalColorStock = 0;
         let foundAnyColor = false;
         const hasSizes = Array.isArray(p.sizes) && p.sizes.length > 0;
-        const cleanBaseName = String(p.name || "").replace(/^Z[A-Z0-9]+\s*-\s*/i, "").trim();
+      const cleanBaseName = String(p.name || "").replace(/^Z[A-Z0-9]+\s*-\s*/i, "").replace(/\s*\([^)]*\)\s*$/, "").trim();
+
 
         p.colors.forEach(c => {
           if (hasSizes) {
